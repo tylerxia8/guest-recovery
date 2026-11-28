@@ -3,18 +3,22 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+import smtplib
 import uuid
 from datetime import timedelta
 
+import redis
 from app.api.deps import (
     get_clock,
     get_db,
+    get_redis,
     get_settings,
     require_manager,
     require_manager_idempotency_key,
     require_owner,
 )
 from app.api.languages import PreferredLanguage, ReadingLanguages
+from app.api.routes.accounts import account_rate_limit
 from app.api.routes.local_scheduling import proposed_settings
 from app.api.routes.onboarding import onboarding_token
 from app.api.routes.schedules import _idempotent
@@ -29,7 +33,9 @@ from app.services.account_deletion import scrub_account
 from app.services.audit import write_audit
 from app.services.email_addresses import normalize_email
 from app.services.field_cipher import protect_text, reveal_text
+from app.services.gmail import send_email
 from app.services.hospitable_sync import sync_hospitable
+from app.services.manager_invite_email import SUBJECT, manager_invite_email
 from app.services.onboarding_email import onboarding_email_status, queue_onboarding_emails
 from app.services.policy import approve_policy, create_policy
 from app.services.task_generation import recompute_property_tasks
@@ -92,6 +98,8 @@ class ManagerInviteWrite(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: str = Field(min_length=3, max_length=254)
 
+    send_email: bool = False
+
     @field_validator("email")
     @classmethod
     def valid_email(cls, value: str) -> str:
@@ -107,6 +115,8 @@ def invite_manager(
     _principal: Principal = Depends(require_owner),
     session: Session = Depends(get_db),
     clock: Clock = Depends(get_clock),
+    settings: Settings = Depends(get_settings),
+    cache: redis.Redis = Depends(get_redis),
 ) -> JSONResponse:
     workspace_id = session.info["workspace_id"]
     login = aliased(ManagerAccount)
@@ -125,6 +135,10 @@ def invite_manager(
         is not None
     ):
         raise AppError("already_in_workspace", "This manager already belongs to your workspace.", 409)
+    if payload.send_email:
+        account_rate_limit(cache, f"manager-invite:{workspace_id}", 10)
+        recipient_hash = hashlib.sha256(payload.email.encode()).hexdigest()
+        account_rate_limit(cache, f"manager-invite:{workspace_id}:{recipient_hash}", 1)
     token = "team_" + secrets.token_urlsafe(32)
     digest = token_digest(token)
     expires_at = clock.now() + timedelta(hours=24)
@@ -136,9 +150,28 @@ def invite_manager(
         )
     )
     session.commit()
+    content = {"invitation_token": token, "expires_at": expires_at.isoformat()}
+    if payload.send_email:
+        link = settings.cleaner_portal_base_url.rstrip("/") + "/join#invite=" + token
+        plain, html = manager_invite_email(link)
+        content.update(invitation_html=html, email_status="unavailable")
+        if settings.hospitable_read_only and settings.gmail_credentials_file:
+            try:
+                send_email(
+                    settings.gmail_credentials_file,
+                    f"manager-invite-{uuid.uuid4()}",
+                    payload.email,
+                    SUBJECT,
+                    plain,
+                    html=html,
+                )
+            except (OSError, ValueError, smtplib.SMTPException):
+                content["email_status"] = "unconfirmed"
+            else:
+                content["email_status"] = "accepted"
     return JSONResponse(
         status_code=201,
-        content={"invitation_token": token, "expires_at": expires_at.isoformat()},
+        content=content,
         headers={"Cache-Control": "no-store"},
     )
 

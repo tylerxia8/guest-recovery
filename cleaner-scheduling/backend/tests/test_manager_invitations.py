@@ -68,11 +68,34 @@ def test_invited_manager_shares_connection_and_can_be_removed(
             )
             session.commit()
 
+        sent = []
+
+        def record_email(filename, message_id, recipient, subject, body, *, html):
+            sent.append((recipient, subject, body, html))
+
+        hosted.gmail_credentials_file = "/fixture/gmail.json"
+        monkeypatch.setattr("app.api.routes.workspace_setup.send_email", record_email)
         invited = client.post(
-            "/v1/workspace/manager-invitations", headers=auth(owner), json={"email": "member@example.test"}
+            "/v1/workspace/manager-invitations",
+            headers=auth(owner),
+            json={"email": "member@example.test", "send_email": True},
         )
         assert invited.status_code == 201, invited.text
+        assert invited.json()["email_status"] == "accepted"
         code = invited.json()["invitation_token"]
+        [(recipient, subject, body, html)] = sent
+        assert recipient == "member@example.test"
+        assert subject == "Your Lucena Systems workspace invitation"
+        assert f"/join#invite={code}" in body
+        assert f"/join#invite={code}" in html
+        assert "Accept invitation" in html
+        repeated = client.post(
+            "/v1/workspace/manager-invitations",
+            headers=auth(owner),
+            json={"email": "member@example.test", "send_email": True},
+        )
+        assert repeated.status_code == 429
+        assert len(sent) == 1
         assert sign_up("wrong@example.test", code).status_code == 403
         key = str(uuid.uuid4())
         response = sign_up("member@example.test", code, key)

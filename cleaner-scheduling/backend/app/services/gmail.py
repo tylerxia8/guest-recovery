@@ -58,16 +58,25 @@ def connect(filename: str) -> tuple[smtplib.SMTP_SSL, str]:
     raise RuntimeError("Gmail connection attempts exhausted.")
 
 
-def send_email(filename: str, message_id: str, recipient: str, subject: str, body: str) -> None:
+def send_email(
+    filename: str, message_id: str, recipient: str, subject: str, body: str, *, html: str | None = None
+) -> None:
     client, address = connect(filename)
     try:
-        send_connected_email(client, address, message_id, recipient, subject, body)
+        send_connected_email(client, address, message_id, recipient, subject, body, html=html)
     finally:
         client.close()
 
 
 def send_connected_email(
-    client: smtplib.SMTP_SSL, address: str, message_id: str, recipient: str, subject: str, body: str
+    client: smtplib.SMTP_SSL,
+    address: str,
+    message_id: str,
+    recipient: str,
+    subject: str,
+    body: str,
+    *,
+    html: str | None = None,
 ) -> None:
     message = EmailMessage()
     message["From"] = address
@@ -77,6 +86,8 @@ def send_connected_email(
     # Message-ID, but Gmail does not guarantee duplicate suppression on retry.
     message["Message-ID"] = f"<{message_id}@turnover.local>"
     message.set_content(body)
+    if html is not None:
+        message.add_alternative(html, subtype="html")
     refused = client.send_message(message)
     if refused:
         raise smtplib.SMTPRecipientsRefused(refused)

@@ -161,3 +161,25 @@ class TestGmailConnect:
 
         assert attempt_count == 3
         assert address == "test@example.com"
+
+
+def test_sends_plain_and_html_versions_of_an_invitation() -> None:
+    from app.services.gmail import send_connected_email
+
+    smtp = MagicMock()
+    smtp.send_message.return_value = {}
+    send_connected_email(
+        smtp,
+        "fixture",
+        "sender@example.test",
+        "manager@example.test",
+        "Invitation",
+        "Accept your invitation",
+        html="<p>Accept your invitation</p>",
+    )
+    message = smtp.send_message.call_args.args[0]
+    assert message["To"] == "manager@example.test"
+    plain, html = message.iter_parts()
+    assert plain.get_content_type() == "text/plain"
+    assert html.get_content_type() == "text/html"
+    assert html.get_content().strip() == "<p>Accept your invitation</p>"

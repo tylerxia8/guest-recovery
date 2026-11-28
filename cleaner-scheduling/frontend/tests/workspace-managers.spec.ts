@@ -10,14 +10,38 @@ test("owner creates a private invite that a manager can use with their own email
   const email = "colleague@example.test";
   const invitation = "team_" + "a".repeat(43);
   await page.route("**/api/workspace/manager-invitations", async route => {
-    expect(route.request().postDataJSON()).toEqual({email});
-    await route.fulfill({status: 201, json: {invitation_token: invitation}});
+    expect(route.request().postDataJSON()).toEqual({email, send_email: true});
+    await route.fulfill({status: 201, json: {
+      invitation_token: invitation, email_status: "accepted",
+      invitation_html: `<a href="${baseURL}/join#invite=${invitation}">Accept invitation</a>`,
+    }});
   });
   await page.goto("/security");
   await page.getByLabel("Manager email").fill(email);
-  await page.getByRole("button", {name: "Create invite link"}).click();
+  await page.getByRole("button", {name: "Send invite"}).click();
+  await expect(page.getByText(`Invite emailed to ${email}.`, {exact: false})).toBeVisible();
   const link = page.getByLabel("Private invite link");
   await expect(link).toHaveValue(`${baseURL}/join#invite=${invitation}`);
+  const draft = await page.getByRole("link", {name: "Open email draft"}).getAttribute("href");
+  const emailDraft = new URL(draft!);
+  expect(emailDraft.pathname).toBe(email);
+  expect(emailDraft.searchParams.get("subject")).toBe("Your Lucena Systems workspace invitation");
+  expect(emailDraft.searchParams.get("body")).toContain(await link.inputValue());
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.clipboard, "write", {value: async ([item]: ClipboardItem[]) => {
+      const html = await (await item.getType("text/html")).text();
+      const text = await (await item.getType("text/plain")).text();
+      document.body.dataset.invitationClipboard = JSON.stringify({html, text});
+    }});
+  });
+  await page.getByRole("button", {name: "Copy formatted email"}).click();
+  await expect(page.getByText("Formatted invitation copied. Paste it into your email.")).toBeVisible();
+  const copiedEmail = JSON.parse((await page.locator("body").getAttribute("data-invitation-clipboard"))!);
+  expect(copiedEmail.html).toContain("Accept invitation");
+  expect(copiedEmail.html).toContain(await link.inputValue());
+  expect(copiedEmail.text).toContain("Cleaner, Guest Messages, and Maintenance");
+
 
   const manager = await browser.newPage({viewport: {width: 390, height: 844}});
   try {
@@ -61,5 +85,8 @@ test("an existing manager accepts an invitation and chooses the new company", as
   await page.getByRole("link", {name: "Choose workspace"}).click();
   await expect(page.getByText("Original Company · Current")).toBeVisible();
   await page.getByRole("button", {name: "Second Company"}).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", {name: "Workspace home"})).toBeVisible();
+  await expect(page.getByRole("link", {name: "Open Cleaner"})).toHaveAttribute("href", "/dashboard");
+  await expect(page.getByRole("navigation", {name: "Cleaner navigation"})).toHaveCount(0);
 });
