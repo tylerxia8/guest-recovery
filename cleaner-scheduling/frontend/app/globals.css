@@ -742,3 +742,10 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
 .action-inbox-controls label { display: grid; min-width: 0; }
 .action-inbox button, .action-inbox select, .action-inbox-controls a { min-height: 2.75rem; }
 .action-inbox-controls a { display: inline-flex; align-items: center; }
+
+.manager-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
