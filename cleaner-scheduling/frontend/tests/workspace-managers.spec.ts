@@ -10,12 +10,16 @@ test("owner creates a private invite that a manager can use with their own email
   const email = "colleague@example.test";
   const invitation = "team_" + "a".repeat(43);
   await page.route("**/api/workspace/manager-invitations", async route => {
-    expect(route.request().postDataJSON()).toEqual({email});
-    await route.fulfill({status: 201, json: {invitation_token: invitation}});
+    expect(route.request().postDataJSON()).toEqual({email, send_email: true});
+    await route.fulfill({status: 201, json: {
+      invitation_token: invitation, email_status: "accepted",
+      invitation_html: `<a href="${baseURL}/join#invite=${invitation}">Accept invitation</a>`,
+    }});
   });
   await page.goto("/security");
   await page.getByLabel("Manager email").fill(email);
-  await page.getByRole("button", {name: "Create invite link"}).click();
+  await page.getByRole("button", {name: "Send invite"}).click();
+  await expect(page.getByText(`Invite emailed to ${email}.`, {exact: false})).toBeVisible();
   const link = page.getByLabel("Private invite link");
   await expect(link).toHaveValue(`${baseURL}/join#invite=${invitation}`);
   const draft = await page.getByRole("link", {name: "Open email draft"}).getAttribute("href");
