@@ -47,7 +47,7 @@ export function AppFrame({ children, demo = false, connected = false, sourceMode
     }
   }
 
-  const toolNavigation = connected && workspaceSignup ? <nav aria-label="Workspace tools">
+  const toolNavigation = connected && workspaceSignup ? <nav className="workspace-navigation" aria-label="Workspace tools">
     <Link href="/home" aria-current={pathname === "/home" ? "page" : undefined}>Home</Link>
     <Link href="/dashboard" aria-current={pathname === "/dashboard" ? "page" : undefined}>Cleaner</Link>
     <Link href="/action-inbox" aria-current={pathname === "/action-inbox" ? "page" : undefined}>Action inbox</Link>

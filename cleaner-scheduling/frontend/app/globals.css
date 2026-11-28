@@ -749,3 +749,20 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
   align-items: center;
   gap: 12px;
 }
+
+.workspace-navigation {
+  gap: 0 16px;
+  padding-block: 0;
+  border-bottom-color: var(--line-subtle);
+}
+
+.workspace-navigation a {
+  min-height: 44px;
+  padding: 8px 4px;
+  border-radius: 0;
+}
+
+.workspace-navigation a[aria-current] {
+  background: transparent;
+  font-weight: 600;
+}
