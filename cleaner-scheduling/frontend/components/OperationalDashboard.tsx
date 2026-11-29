@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { api, type ApiError } from "../lib/api";
 import { OnboardingEmailNotice } from "./OnboardingEmailNotice";
@@ -116,7 +117,7 @@ export function OperationalDashboard({demo, canWrite, workspaceSignupEnabled = f
     });
   }
   return <main className="cleaning-dashboard">
-    <header className="cleaning-dashboard-heading"><div><h1>{!serviceDate || isToday ? "Today’s cleaning" : "Cleaning schedule"}</h1><p>{data ? new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric"}).format(new Date(`${data.service_date}T12:00:00Z`)) : "Loading your day"} · Eastern time</p></div><div className="daily-date-control"><button type="button" className="daily-date-arrow" aria-label="Previous day" disabled={!snapshot?.data} onClick={() => moveDate(-1)}>←</button><label>View date<input aria-label="Service date" type="date" value={serviceDate || data?.service_date || ""} onChange={event => setServiceDate(event.target.value)} /></label><button type="button" className="daily-date-arrow" aria-label="Next day" disabled={!snapshot?.data} onClick={() => moveDate(1)}>→</button><button type="button" onClick={() => setServiceDate("")}>Today</button></div></header>
+    <header className="cleaning-dashboard-heading"><div><h1>{!serviceDate || isToday ? "Today’s cleaning" : "Cleaning schedule"}</h1><p>{data ? new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric"}).format(new Date(`${data.service_date}T12:00:00Z`)) : "Loading your day"} · Eastern time</p></div><div className="daily-date-control"><button type="button" className="daily-date-arrow" aria-label="Previous day" disabled={!snapshot?.data} onClick={() => moveDate(-1)}><ChevronLeft size={18} aria-hidden="true" /></button><label>View date<input aria-label="Service date" type="date" value={serviceDate || data?.service_date || ""} onChange={event => setServiceDate(event.target.value)} /></label><button type="button" className="daily-date-arrow" aria-label="Next day" disabled={!snapshot?.data} onClick={() => moveDate(1)}><ChevronRight size={18} aria-hidden="true" /></button><button type="button" onClick={() => setServiceDate("")}>Today</button></div></header>
     {workspaceSignupEnabled ? <OnboardingEmailNotice /> : null}
     {error ? <p role="alert">{error}</p> : null}
     {checkoutNotice ? <p role="status">{checkoutNotice}</p> : null}

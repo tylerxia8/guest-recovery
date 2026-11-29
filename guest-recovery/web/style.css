@@ -5,7 +5,6 @@ body{margin:0}
 a{color:var(--link);text-underline-offset:4px}
 body>header{min-height:72px;padding:12px 4vw;display:flex;align-items:center;justify-content:space-between;gap:24px;background:var(--surface);border-bottom:1px solid var(--line-subtle)}
 .brand{display:inline-flex;align-items:center;gap:12px;font-size:24px;font-weight:700;letter-spacing:-.8px;color:var(--ink);text-decoration:none;white-space:nowrap}
-.brand-symbol{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:var(--ink);color:var(--paper);font-size:26px;line-height:1}
 .brand-wordmark{display:flex;flex-direction:column;gap:2px;line-height:1.15}
 .brand small{font-weight:400;color:var(--muted);font-size:11px;line-height:1.4;letter-spacing:.1px}
 .account-controls{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
@@ -155,7 +154,6 @@ details>p{font-size:13px}
     padding: 0 max(12px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   }
   .brand { gap: 8px; font-size: 20px; }
-  .brand-symbol { width: 36px; height: 36px; font-size: 22px; }
   .brand small { display: block; }
   .account-controls { flex-wrap: wrap; gap: 6px; min-width: 0; }
   header button, header .button { padding-inline: 9px; }
@@ -216,7 +214,6 @@ body:has(#inbox-workspace[hidden]) #reply-attention { display: none; }
 .shared-inbox{max-width:800px;margin:32px auto;padding:0 20px}
 .shared-inbox{overflow-wrap:anywhere}
 .shared-inbox h1{font-size:clamp(32px,4vw,48px);font-weight:600;line-height:1.1;margin-bottom:24px}
-.shared-header nav a{display:inline-flex;align-items:center;min-height:44px}
 .shared-inbox .stay-list{gap:0;background:var(--surface);border:1px solid var(--line-subtle);border-radius:8px}
 .shared-inbox .stay-list li{padding:0;border:0;border-radius:0}
 .shared-inbox .stay-list li+li{border-block-start:1px solid var(--line-subtle)}

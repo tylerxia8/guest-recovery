@@ -1,4 +1,5 @@
 "use client";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { LocalSchedulingPolicy } from "./LocalSchedulingPolicy";
 import { api, type ApiError } from "../lib/api";
@@ -165,7 +166,7 @@ export function SchedulePlanner({ demo, canWrite, canApprove = false, initialDat
 
   return <main><h1>Schedules</h1><p className="muted">Review assignments before publishing. All times Eastern.</p>{local ? <LocalSchedulingPolicy canApprove={canApprove} onApproved={() => setPolicyApproved(true)} /> : null}
     <form className="toolbar" onSubmit={event => { event.preventDefault(); void act(async () => { await dictionaries(); const data = await api<Schedule>(`/schedules?service_date=${day}`); setRun(data.active_run); setLoaded(true); await refreshReplies(); }); }}>
-      <button type="button" aria-label="Previous day" disabled={busy || !hydrated || !day} onClick={() => moveDay(-1)}>←</button><label>Cleaning date<input aria-label="Schedule date" disabled={busy || !hydrated} type="date" value={day} onChange={event => chooseDay(event.target.value)} /></label><button type="button" aria-label="Next day" disabled={busy || !hydrated || !day} onClick={() => moveDay(1)}>→</button><button type="button" disabled={busy || !hydrated || !today || day === today} onClick={() => chooseDay(today)}>Today</button>
+      <button type="button" aria-label="Previous day" disabled={busy || !hydrated || !day} onClick={() => moveDay(-1)}><ChevronLeft size={18} aria-hidden="true" /></button><label>Cleaning date<input aria-label="Schedule date" disabled={busy || !hydrated} type="date" value={day} onChange={event => chooseDay(event.target.value)} /></label><button type="button" aria-label="Next day" disabled={busy || !hydrated || !day} onClick={() => moveDay(1)}><ChevronRight size={18} aria-hidden="true" /></button><button type="button" disabled={busy || !hydrated || !today || day === today} onClick={() => chooseDay(today)}>Today</button>
       <button disabled={busy || !hydrated || !day} type="submit">Load schedule</button>
       {canWrite ? <button disabled={busy || !hydrated || !day || (local && policyApproved !== true)} type="button" onClick={() => void act(async () => { await dictionaries(); setRun(await api<Run>("/schedules/previews", {method: "POST", signal: AbortSignal.timeout(75000), headers: {"Idempotency-Key": crypto.randomUUID()}, body: JSON.stringify({service_date: day})})); setLoaded(true); })}>Generate preview</button> : null}
     </form>
