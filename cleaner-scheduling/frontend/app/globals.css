@@ -198,8 +198,8 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
 .daily-date-control { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px auto; align-items: end; gap: 8px; width: min(100%, 360px); }
 .daily-date-control label { margin: 0; min-width: 0; }
 .daily-date-control input, .daily-date-control button { box-sizing: border-box; height: 44px; min-height: 44px; }
-.daily-date-control input { appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; margin: 0; padding: 0 8px; font-size: 16px; background: var(--surface); }
-.daily-date-control input::-webkit-date-and-time-value { min-width: 0; margin: 0; text-align: start; }
+.daily-date-control input { appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; margin: 0; padding: 0 8px; font-size: 16px; line-height: 42px; background: var(--surface); }
+.daily-date-control input::-webkit-date-and-time-value { min-width: 0; height: 42px; margin: 0; line-height: 42px; text-align: start; }
 .daily-date-control button { display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 0 12px; line-height: 1; background: var(--surface); color: var(--ink); border-color: var(--line); }
 .daily-date-control .daily-date-arrow { width: 44px; padding: 0; }
 .daily-operation-categories { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
