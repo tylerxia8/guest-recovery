@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, type ApiError } from "../lib/api";
 import { DemoAutomation } from "./DemoAutomation";
@@ -77,9 +78,9 @@ export function ReservationSource({demo, canWrite}: {demo: boolean; canWrite: bo
   return <main className="daily-operations">
     <header className="daily-operations-heading"><div><p className="eyebrow">HOSPITABLE</p><h1>Daily operations</h1><p className="muted">{demo ? "Simulated bookings" : readOnly ? "Imported bookings · Read-only connection" : "Reservation activity"} · Eastern time</p></div>
       <div className="daily-date-control" role="group" aria-label="Daily operations date">
-        <button type="button" className="daily-date-arrow" aria-label="Previous day" title="Previous day" disabled={!snapshot?.data || selectedDate <= snapshot.data.min_date} onClick={() => moveDay(-1)}>←</button>
+        <button type="button" className="daily-date-arrow" aria-label="Previous day" title="Previous day" disabled={!snapshot?.data || selectedDate <= snapshot.data.min_date} onClick={() => moveDay(-1)}><ChevronLeft size={18} aria-hidden="true" /></button>
         <label>View date<input type="date" value={selectedDate} min={snapshot?.data?.min_date} max={snapshot?.data?.max_date} disabled={!snapshot?.data} onChange={event => setDay(event.target.value)} /></label>
-        <button type="button" className="daily-date-arrow" aria-label="Next day" title="Next day" disabled={!snapshot?.data || selectedDate >= snapshot.data.max_date} onClick={() => moveDay(1)}>→</button>
+        <button type="button" className="daily-date-arrow" aria-label="Next day" title="Next day" disabled={!snapshot?.data || selectedDate >= snapshot.data.max_date} onClick={() => moveDay(1)}><ChevronRight size={18} aria-hidden="true" /></button>
         <button type="button" onClick={() => setDay("")}>Today</button>
       </div>
     </header>

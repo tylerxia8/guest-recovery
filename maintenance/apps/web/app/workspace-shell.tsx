@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { enterDemoRole } from "../lib/demo";
-import Icon from "./ui/workspace-icon";
 import styles from "./maintenance-shell.module.css";
 
 export default function WorkspaceShell({ children, demo, turnoverOrigin }: { children: ReactNode; demo: boolean; turnoverOrigin?: string }) {
@@ -31,7 +30,7 @@ export default function WorkspaceShell({ children, demo, turnoverOrigin }: { chi
   const views = [{ label: "Guest view", href: "/maintenance", role: "tenant" }, { label: "Manager view", href: "/maintenance/review", role: "property_manager" }, { label: "Repairman view", href: "/maintenance/jobs", role: "contractor" }];
   return <div className={styles.app}>
     <header className={styles.bar}>
-      <Link className={styles.home} href="/" aria-label="Lucena Repairs home"><span className={styles.mark}><Icon name="repair" /></span><span>Lucena Repairs</span></Link>
+      <a className={styles.home} href={turnoverOrigin ? turnoverOrigin + "/home" : "/"}>Lucena Systems</a>
       <nav className={styles.views} aria-label="Maintenance views">{views.map(view => demo
         ? <button key={view.href} type="button" disabled={busy} aria-current={pathname === view.href ? "page" : undefined} onClick={() => void open(view.role)}>{view.label}</button>
         : <Link key={view.href} href={view.href} onClick={event => {
@@ -40,7 +39,7 @@ export default function WorkspaceShell({ children, demo, turnoverOrigin }: { chi
           event.preventDefault();
           window.location.assign(`${view.href}?ticket=${encodeURIComponent(ticket)}${new URL(window.location.href).searchParams.get("past") === "1" ? "&past=1" : ""}`);
         }} aria-current={pathname === view.href ? "page" : undefined}>{view.label}</Link>)}</nav>
-      {(turnoverOrigin || demo) && <div className={styles.account}>{turnoverOrigin && <a href={turnoverOrigin}>Workspace home</a>}{demo && <span className={styles.badge}>Demo</span>}</div>}
+      {demo && <span className={styles.badge}>Demo</span>}
     </header>
     <main id="main" className={styles.content}>{error && <p className={styles.error} role="alert">{error}</p>}{children}</main>
   </div>;

@@ -295,6 +295,16 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def branded_page(self, filename, issuer=None):
+        from html import escape
+        from operations_login import turnover_origin
+
+        content = (ROOT / 'web' / filename).read_text()
+        origin = issuer or turnover_origin()
+        if origin:
+            content = content.replace('class="brand" href="/"', f'class="brand" href="{escape(origin, quote=True)}/home"', 1)
+        return content.encode()
+
     def respond(self, status, data, content_type='application/json', headers=None):
         body = json.dumps(data).encode() if content_type == 'application/json' else data
         self.send_response(status)
@@ -372,9 +382,7 @@ class Handler(BaseHTTPRequestHandler):
         from html import escape
         from urllib.parse import urlencode
 
-        page = (ROOT / 'web' / 'private-workspace.html').read_text().replace(
-            '<!-- turnover-link -->', '<a href="' + escape(issuer, quote=True) + '">Workspace home</a>'
-        )
+        page = self.branded_page('private-workspace.html', issuer).decode()
         from private_handoffs import case_links, lookup as lookup_handoff, remember as remember_handoff, render_status, stay_time
 
         if self.path == '/handoff-status':
@@ -674,7 +682,7 @@ class Handler(BaseHTTPRequestHandler):
                     target = requested if re.fullmatch(r'/\?(?:purchase=[a-f0-9-]{36}|supply=[A-Za-z0-9_.~%+-]{1,512})', requested) else '/'
                     self.respond(303, b'', 'text/plain', {'Location': '/login?next=' + quote(target, safe='')})
                     return
-                self.respond(200, (ROOT / 'web' / 'index.html').read_bytes(), 'text/html; charset=utf-8')
+                self.respond(200, self.branded_page('index.html'), 'text/html; charset=utf-8')
                 return
             assets['/manifest.webmanifest'] = ('manifest.webmanifest', 'application/manifest+json')
             assets.update({
@@ -685,6 +693,7 @@ class Handler(BaseHTTPRequestHandler):
                 filename, content_type = assets[self.path]
                 content = (ROOT / 'web' / filename).read_bytes()
                 if filename == 'login.html':
+                    content = self.branded_page(filename)
                     import operations_login
                     if operations_login.configuration(origin):
                         content = content.replace(
@@ -702,7 +711,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.command == 'GET' and self.path in ('/cleaner-response', '/cleaner-response.js'):
                 filename = 'cleaner-response.js' if self.path.endswith('.js') else 'cleaner-response.html'
                 content_type = 'text/javascript' if filename.endswith('.js') else 'text/html; charset=utf-8'
-                self.respond(200, (ROOT / 'web' / filename).read_bytes(), content_type)
+                content = (ROOT / 'web' / filename).read_bytes() if filename.endswith('.js') else self.branded_page(filename)
+                self.respond(200, content, content_type)
                 return
             if self.command == 'POST' and self.path in ('/api/cleaner-response/context', '/api/cleaner-response/reply'):
                 if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':

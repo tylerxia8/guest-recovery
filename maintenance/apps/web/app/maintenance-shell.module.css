@@ -1,16 +1,12 @@
 .app { min-height: 100vh; color: var(--ink); }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; padding: 0 4vw; min-height: 72px; background: var(--surface); border-bottom: 1px solid var(--line-subtle); }
 .home { display: inline-flex; align-items: center; gap: 12px; min-height: 64px; color: var(--ink); text-decoration: none; font-size: 20px; font-weight: 600; }
-.mark { width: 36px; height: 36px; flex: none; display: grid; place-items: center; color: var(--surface-highlight); background: var(--ink); border-radius: 8px; }
-.mark svg { width: 20px; height: 20px; }
 .views { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .views a, .views button { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 8px 4px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; text-decoration: none; cursor: pointer; }
 .views a:hover, .views button:hover { color: var(--ink); background: var(--surface-mist); }
 .views [aria-current=page], .views [aria-current=page]:hover { background: transparent; border-bottom-color: var(--ink); color: var(--ink); font-weight: 600; }
 .views a:focus-visible, .views button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .views button:disabled { opacity: .6; cursor: wait; }
-.account { margin-inline-start: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 14px; }
-.account a { min-height: 44px; display: inline-flex; align-items: center; }
 .badge { font-size: 12px; color: var(--muted); }
 .content { width: 100%; max-width: 1200px; margin: auto; padding: 32px 24px 64px; }
 .error { color: var(--danger); background: var(--danger-chip); padding: 14px; border-radius: 8px; }

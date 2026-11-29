@@ -89,8 +89,8 @@ test("an existing manager accepts an invitation and chooses the new company", as
   await expect(page.getByRole("heading", {name: "Workspace home"})).toBeVisible();
   await expect(page.getByRole("link", {name: "Open Cleaner"})).toHaveAttribute("href", "/dashboard");
   await expect(page.getByRole("navigation", {name: "Cleaner navigation"})).toHaveCount(0);
-  await expect(page.getByRole("link", {name: "Cleaner roster"})).toHaveAttribute("href", "/cleaners");
-  await expect(page.getByRole("link", {name: "Hospitable"})).toHaveAttribute("href", "/reservations");
+  await expect(page.getByRole("link", {name: "Cleaner roster"})).toHaveCount(0);
+  await expect(page.getByRole("link", {name: "Hospitable"})).toHaveCount(0);
   await page.route("**/api/workspace/onboarding-emails", route => route.fulfill({json: {counts: {total: 0}}}));
   await page.route("**/api/dashboard", route => route.fulfill({status: 503, json: {}}));
   await page.getByRole("link", {name: "Open Cleaner"}).click();

@@ -849,3 +849,5 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
     font-size: 13px;
   }
 }
+
+.daily-date-arrow svg { display: block; margin: auto; }

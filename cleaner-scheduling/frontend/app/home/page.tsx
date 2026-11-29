@@ -27,13 +27,7 @@ export default function WorkspaceHome() {
           <ArrowRight size={20} aria-hidden="true" />
         </>;
         return <li key={label}>
-          {href.startsWith("/") ? <>
-            <Link href={href} className={styles.row} aria-label={`Open ${label}`}>{content}</Link>
-            <div className={styles.cleanerLinks}>
-              <Link href="/cleaners">Cleaner roster</Link>
-              <Link href="/reservations">Hospitable</Link>
-            </div>
-          </>
+          {href.startsWith("/") ? <Link href={href} className={styles.row} aria-label={`Open ${label}`}>{content}</Link>
             : <a href={href} className={styles.row} aria-label={`Open ${label}`}>{content}</a>}
         </li>;
       })}

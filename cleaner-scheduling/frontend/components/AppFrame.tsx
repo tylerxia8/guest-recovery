@@ -1,8 +1,7 @@
 "use client";
 import type { WorkspaceMode } from "../lib/session";
 
-import { ChevronDown, LayoutDashboard, Users, RefreshCw, Settings } from "lucide-react";
-import Image from "next/image";
+import { CalendarDays, ChevronDown, LayoutDashboard, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -11,7 +10,7 @@ import { ShellBanner } from "./ShellBanner";
 const NAV_LINKS = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Cleaners", href: "/cleaners", icon: Users },
-  { label: "Hospitable", href: "/reservations", icon: RefreshCw },
+  { label: "Hospitable", href: "/reservations", icon: CalendarDays },
 ] as const;
 
 const subscribe = () => () => {};
@@ -46,8 +45,9 @@ export function AppFrame({ children, demo = false, connected = false, sourceMode
     }
   }
 
-  if (pathname === "/signup") return <><p><Link href="/workspaces">Switch workspace</Link></p>{children}</>;
-  if (pathname === "/onboarding" || pathname === "/cleaner" || pathname === "/login" || pathname === "/join") return <>{children}</>;
+  const workspaceLogo = <Link href="/home" className="brand"><span className="brand-wordmark">Lucena Systems</span></Link>;
+  if (pathname === "/signup") return <>{workspaceSignup ? <header className="app-header workspace-header">{workspaceLogo}</header> : null}<p><Link href="/workspaces">Switch workspace</Link></p>{children}</>;
+  if (pathname === "/onboarding" || pathname === "/cleaner" || pathname === "/login" || pathname === "/join") return <>{workspaceSignup ? <header className="app-header workspace-header">{workspaceLogo}</header> : null}{children}</>;
 
   const inCleaner = ["/dashboard", "/cleaners", "/reservations", "/properties", "/schedules", "/tomorrow", "/exceptions", "/locations", "/setup"].includes(pathname);
   const cleanerLinks = NAV_LINKS.map(({ label, href, icon: Icon }) => (
@@ -57,7 +57,7 @@ export function AppFrame({ children, demo = false, connected = false, sourceMode
   ));
 
   if (workspaceSignup) return <>
-    <header className="app-header workspace-header"><Link href="/home" className="brand"><Image src="/brand/turnover-mark.svg" alt="" width={42} height={42} className="brand-symbol" aria-hidden="true" /><span className="brand-wordmark">Lucena Systems</span></Link>{connected ? <details className="workspace-account" key={pathname}><summary>Account <ChevronDown size={14} aria-hidden="true" /></summary><div className="workspace-menu-panel"><Link href="/workspaces">Switch workspace</Link><Link href="/security" aria-current={pathname === "/security" ? "page" : undefined}>Security</Link><button type="button" disabled={busy} onClick={async () => {
+    <header className="app-header workspace-header">{workspaceLogo}{connected ? <details className="workspace-account" key={pathname}><summary>Account <ChevronDown size={14} aria-hidden="true" /></summary><div className="workspace-menu-panel"><Link href="/workspaces">Switch workspace</Link><Link href="/security" aria-current={pathname === "/security" ? "page" : undefined}>Security</Link><button type="button" disabled={busy} onClick={async () => {
       setBusy(true); setMessage("");
       try {
         const response = await fetch("/auth/logout", {method: "POST", signal: AbortSignal.timeout(20000)});
@@ -72,7 +72,7 @@ export function AppFrame({ children, demo = false, connected = false, sourceMode
 
   return (
     <>
-      <header className="app-header"><Link href="/" className="brand" aria-label="Cleaner home"><Image src="/brand/turnover-mark.svg" alt="" width={42} height={42} className="brand-symbol" aria-hidden="true" /><span className="brand-wordmark">Cleaner<small>Cleaning coordination</small></span></Link>{!liveReadOnly ? <div className="app-header-meta"><span className="mode-pill"><span className="mode-dot" aria-hidden="true" />{demo ? "Synthetic demo · Nov 10, 2026 · 1 PM ET" : "Mock workspace"}</span></div> : null}</header>
+      <header className="app-header"><Link href="/" className="brand"><span className="brand-wordmark">Lucena Systems</span></Link>{!liveReadOnly ? <div className="app-header-meta"><span className="mode-pill"><span className="mode-dot" aria-hidden="true" />{demo ? "Synthetic demo · Nov 10, 2026 · 1 PM ET" : "Mock workspace"}</span></div> : null}</header>
       {liveReadOnly ? null : <ShellBanner />}
       <nav className="cleaner-navigation" aria-label="Primary">
         {cleanerLinks}
