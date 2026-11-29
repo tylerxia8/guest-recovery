@@ -82,7 +82,7 @@ test("empty state illustrations are served", async ({ request }) => {
   }
 });
 
-test("header renders with brand-symbol image", async ({ page }) => {
+test("header links home with the Lucena Systems wordmark", async ({ page }) => {
   await signIn(page, devToken("test-manager", ["manager"]), "manager");
   await page.route("**/api/demo/account", route => route.fulfill({json: {account_name: "Test", enabled: false, busy: false, last_run_at: null, last_error: null, last_outcome: null, scope: "test"}}));
   await page.route("**/api/dashboard*", route => route.fulfill({json: {
@@ -95,11 +95,9 @@ test("header renders with brand-symbol image", async ({ page }) => {
   await page.goto("/dashboard");
   await page.waitForSelector("table", {timeout: 10000});
   
-  const brandSymbol = page.locator("header .brand-symbol");
-  await expect(brandSymbol).toBeVisible();
-  
-  const tagName = await brandSymbol.evaluate((el) => el.tagName.toLowerCase());
-  expect(tagName).toBe("img");
+  const brand = page.getByRole("banner").getByRole("link", {name: "Lucena Systems"});
+  await expect(brand).toBeVisible();
+  await expect(brand).toHaveAttribute("href", "/");
 });
 
 test("navigation renders with Lucide icons", async ({ page }) => {
