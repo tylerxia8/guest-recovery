@@ -276,7 +276,7 @@ document.querySelector('#settings-toggle').onclick = () => {
   document.querySelector('#issue-summary').hidden = false;
   document.querySelector('#settings-toggle').textContent = 'Settings';
   document.querySelector('#page-title').textContent = 'Guest inbox';
-  document.querySelector('#page-subtitle').textContent = 'Read the conversation. Review the solution.';
+  document.querySelector('#page-subtitle').textContent = 'Review conversations and reply';
 };
 function openReply(panel) {
   if (!panel) return;
@@ -369,7 +369,7 @@ function render() {
     }
   }
   for (const [lane, label] of [['needs_attention', 'Needs attention'], ['likely_resolved', 'Likely resolved'], ['practice', 'Practice']]) view.querySelector(`option[value="${lane}"]`).textContent = `${label} (${texts.filter(text => (text.issues[0].lane || 'practice') === lane).length})`;
-  view.querySelector('option[value="all"]').textContent = `All saved texts (${texts.length})`;
+  view.querySelector('option[value="all"]').textContent = `All messages (${texts.length})`;
   const visible = texts.filter(text => (view.value === 'all' || (text.issues[0].lane || 'practice') === view.value) && (!category || text.issues.some(issue => problemTypes(issue, text.message).includes(category))) && (!search || `${text.issues[0].property} ${text.message.body}`.toLowerCase().includes(search)));
   if (!visible.some(text => text.key === selected)) selected = visible[0]?.key;
   inboxWorkspace.dataset.phoneView = phoneDetail && visible.length ? 'detail' : 'list';
@@ -400,9 +400,9 @@ function render() {
   container.replaceChildren();
   const text = visible.find(item => item.key === selected);
   if (!text) {
-    container.append(node('p', 'No texts match these filters.', 'empty'));
+    container.append(node('p', 'No messages match these filters.', 'empty'));
     if (texts.length) {
-      const showAll = node('button', 'Show all saved texts', 'secondary');
+      const showAll = node('button', 'Show all messages', 'secondary');
       showAll.type = 'button';
       showAll.onclick = () => { view.value = 'all'; document.querySelector('#category').value = ''; document.querySelector('#search').value = ''; render(); };
       container.append(showAll);
