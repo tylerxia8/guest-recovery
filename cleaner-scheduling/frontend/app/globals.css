@@ -195,13 +195,13 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
 .daily-operations-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
 .daily-operations-heading h1 { margin: 8px 0 10px; }
 .daily-operations-heading p { margin: 0; }
-.daily-date-control { display: flex; align-items: flex-end; gap: 10px; flex-shrink: 0; }
+.daily-date-control { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px auto; align-items: end; gap: 8px; width: min(100%, 360px); }
 .daily-date-control label { margin: 0; min-width: 0; }
-.daily-date-control input { width: 100%; }
-.daily-date-control .daily-date-arrow { min-width: 44px; padding: 10px; font-size: 20px; }
-.daily-date-control button + button { margin-left: 0; }
-.daily-date-control input, .daily-date-control button { height: 44px; min-height: 44px; }
-.daily-date-control button { display: inline-flex; align-items: center; justify-content: center; padding-top: 0; padding-bottom: 0; line-height: 1; background: var(--surface); color: var(--ink); border-color: var(--line); }
+.daily-date-control input, .daily-date-control button { box-sizing: border-box; height: 44px; min-height: 44px; }
+.daily-date-control input { appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; margin: 0; padding: 0 8px; font-size: 16px; background: var(--surface); }
+.daily-date-control input::-webkit-date-and-time-value { min-width: 0; margin: 0; text-align: start; }
+.daily-date-control button { display: inline-flex; align-items: center; justify-content: center; margin: 0; padding: 0 12px; line-height: 1; background: var(--surface); color: var(--ink); border-color: var(--line); }
+.daily-date-control .daily-date-arrow { width: 44px; padding: 0; }
 .daily-operation-categories { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .daily-operation-category { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; min-height: 130px; padding: 20px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .daily-operation-category + .daily-operation-category { margin-left: 0; }
@@ -233,8 +233,6 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
 @media (max-width: 950px) { .daily-operation-categories { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 650px) {
   .daily-operations-heading { align-items: flex-start; flex-direction: column; gap: 20px; }
-  .daily-date-control { width: 100%; gap: 6px; }
-  .daily-date-control label { flex: 1; }
   .daily-operation-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .daily-operation-category { padding: 16px; min-height: 116px; }
   .daily-operation-category:last-child { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; min-height: 76px; }
@@ -450,7 +448,6 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
 .cleaning-details-grid h2 { font-size: 14px; }
 @media (max-width: 850px) {
   .cleaning-dashboard-heading { flex-direction: column; align-items: flex-start; gap: 20px; }
-  .cleaning-dashboard .daily-date-control { width: 100%; }
   .cleaning-summary-card { padding: 16px; }
   .cleaning-board-toolbar { padding: 16px; }
 }
@@ -459,8 +456,6 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
   .cleaning-summary-card:nth-child(3) { border-inline-start: 0; }
   .cleaning-summary-card:nth-child(n + 3) { border-block-start: 1px solid var(--line-subtle); }
   .cleaning-summary-card > strong { font-size: 30px; }
-  .cleaning-dashboard .daily-date-control { gap: 6px; }
-  .cleaning-dashboard .daily-date-control label { flex: 1; }
   .cleaning-board-search { flex: 1 1 100%; }
   .cleaning-board-filters { width: 100%; }
   .cleaning-board-filters button { flex: 1; padding: 8px 10px; }
@@ -849,5 +844,3 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
     font-size: 13px;
   }
 }
-
-.daily-date-arrow svg { display: block; margin: auto; }
