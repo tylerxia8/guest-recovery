@@ -76,3 +76,18 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+.cleanerLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  padding-inline: clamp(12px, 3vw, 24px);
+  border-top: 1px solid var(--line-subtle);
+}
+
+.cleanerLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}

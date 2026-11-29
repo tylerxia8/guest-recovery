@@ -750,36 +750,17 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
   gap: 12px;
 }
 
-.workspace-navigation {
-  gap: 0 16px;
-  padding-block: 0;
-  border-bottom-color: var(--line-subtle);
-}
-
-.workspace-navigation a {
-  min-height: 44px;
-  padding: 8px 4px;
-  border-radius: 0;
-}
-
-.workspace-navigation a[aria-current] {
-  background: transparent;
-  font-weight: 600;
-}
-
 .workspace-header {
   min-height: 64px;
   padding-block: 8px;
   gap: 8px 16px;
 }
 
-.workspace-account,
-.workspace-app-menu {
+.workspace-account {
   position: relative;
 }
 
-.workspace-account summary,
-.workspace-app-menu summary {
+.workspace-account summary {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -791,13 +772,11 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
   list-style: none;
 }
 
-.workspace-account summary::-webkit-details-marker,
-.workspace-app-menu summary::-webkit-details-marker {
+.workspace-account summary::-webkit-details-marker {
   display: none;
 }
 
-.workspace-account summary:hover,
-.workspace-app-menu summary:hover {
+.workspace-account summary:hover {
   background: var(--surface-mist);
 }
 
@@ -836,10 +815,6 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
   background: var(--surface-mist);
 }
 
-.workspace-app-menu {
-  display: none;
-}
-
 .cleaner-navigation {
   padding-block: 4px;
   gap: 4px;
@@ -861,26 +836,6 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
 }
 
 @media (max-width: 560px) {
-  .workspace-navigation {
-    gap: 0 4px;
-    justify-content: space-between;
-  }
-
-  .workspace-navigation > a,
-  .workspace-app-menu summary,
-  .cleaner-navigation a {
-    font-size: 14px;
-    white-space: nowrap;
-  }
-
-  .workspace-navigation > .workspace-app-link {
-    display: none;
-  }
-
-  .workspace-app-menu {
-    display: block;
-  }
-
   .cleaner-navigation a {
     flex: 1 0 auto;
     justify-content: center;

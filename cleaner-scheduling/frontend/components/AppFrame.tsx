@@ -1,5 +1,4 @@
 "use client";
-import type { OperationsToolLink } from "../lib/operations-login";
 import type { WorkspaceMode } from "../lib/session";
 
 import { ChevronDown, LayoutDashboard, Users, RefreshCw, Settings } from "lucide-react";
@@ -19,7 +18,7 @@ const subscribe = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
 
-export function AppFrame({ children, demo = false, connected = false, sourceMode = "mock", workspaceSignup = false, operationsTools = [] }: { operationsTools?: OperationsToolLink[]; children: ReactNode; demo?: boolean; connected?: boolean; sourceMode?: WorkspaceMode; workspaceSignup?: boolean }) {
+export function AppFrame({ children, demo = false, connected = false, sourceMode = "mock", workspaceSignup = false }: { children: ReactNode; demo?: boolean; connected?: boolean; sourceMode?: WorkspaceMode; workspaceSignup?: boolean }) {
   const liveReadOnly = sourceMode === "hospitable_read_only";
   const pathname = usePathname();
   const router = useRouter();
@@ -47,19 +46,7 @@ export function AppFrame({ children, demo = false, connected = false, sourceMode
     }
   }
 
-  const inCleaner = ["/dashboard", "/cleaners", "/reservations", "/properties", "/schedules", "/tomorrow", "/exceptions", "/locations", "/setup"].includes(pathname);
-  const toolNavigation = connected && workspaceSignup ? <nav className="workspace-navigation" aria-label="Workspace tools">
-    <Link href="/home" aria-current={pathname === "/home" ? "page" : undefined}>Home</Link>
-    <Link href="/dashboard" aria-current={pathname === "/dashboard" ? "page" : inCleaner ? "location" : undefined}>Cleaner</Link>
-    <Link href="/action-inbox" aria-current={pathname === "/action-inbox" ? "page" : undefined}>Action inbox</Link>
-    {operationsTools.map(tool => <a className="workspace-app-link" key={tool.label} href={tool.href}>{tool.label}</a>)}
-    {operationsTools.length > 0 ? <details className="workspace-app-menu" key={pathname}>
-      <summary>Apps <ChevronDown size={14} aria-hidden="true" /></summary>
-      <div className="workspace-menu-panel">{operationsTools.map(tool => <a key={tool.label} href={tool.href}>{tool.label}</a>)}</div>
-    </details> : null}
-  </nav> : null;
-
-  if (pathname === "/signup") return <>{toolNavigation}<p><Link href="/workspaces">Switch workspace</Link></p>{children}</>;
+  if (pathname === "/signup") return <><p><Link href="/workspaces">Switch workspace</Link></p>{children}</>;
   if (pathname === "/onboarding" || pathname === "/cleaner" || pathname === "/login" || pathname === "/join") return <>{children}</>;
 
   if (workspaceSignup) return <>
@@ -71,8 +58,6 @@ export function AppFrame({ children, demo = false, connected = false, sourceMode
         router.replace("/login"); router.refresh();
       } catch { setMessage("Could not sign out. Try again."); setBusy(false); }
     }}>Sign out</button></div></details> : <Link href={pathname === "/login" ? "/signup" : "/login"}>{pathname === "/login" ? "Create account" : "Sign in"}</Link>}</header>
-    {toolNavigation}
-    {connected && inCleaner ? <nav className="cleaner-navigation" aria-label="Cleaner navigation">{NAV_LINKS.map(({ label, href, icon: Icon }) => <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}><Icon size={16} strokeWidth={2} aria-hidden="true" />{label}</Link>)}</nav> : null}
     {sessionExpired ? <p role="alert">Your session expired. <Link href="/login">Sign in to continue</Link>.</p> : null}
     {message ? <p role="alert">{message}</p> : null}{children}
   </>;
