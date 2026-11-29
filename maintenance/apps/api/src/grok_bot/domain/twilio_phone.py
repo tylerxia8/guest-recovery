@@ -277,7 +277,7 @@ def route_web_requests(engine, settings):
             set_tenant(session, org, actor)
         else:
             return
-        unplanned = session.execute(text("SELECT t.id FROM maintenance_tickets t WHERE t.organization_id=:org AND t.status IN ('INTAKE_OPEN','MANAGER_REVIEW','TRIAGE_PENDING','WAITING_TENANT','ASSIGNMENT_PENDING') AND NOT EXISTS (SELECT 1 FROM ticket_messages human WHERE human.organization_id=t.organization_id AND human.ticket_id=t.id AND human.author_role IN ('manager','contractor')) AND NOT EXISTS (SELECT 1 FROM maintenance_analyses a WHERE a.organization_id=t.organization_id AND a.ticket_id=t.id AND a.result->>'plan_version'=:plan_version AND a.created_at >= COALESCE((SELECT max(m.created_at) FROM ticket_messages m WHERE m.organization_id=t.organization_id AND m.ticket_id=t.id AND m.author_role!='system'),t.created_at) AND a.created_at >= COALESCE((SELECT max(m.created_at) FROM media_objects m WHERE m.organization_id=t.organization_id AND m.ticket_id=t.id AND m.status='READY'),t.created_at)) ORDER BY t.created_at DESC FOR UPDATE SKIP LOCKED LIMIT 1"), {"org": org, "plan_version": str(PLAN_VERSION)}).scalar_one_or_none()
+        unplanned = session.execute(text("SELECT t.id FROM maintenance_tickets t WHERE t.organization_id=:org AND t.status IN ('INTAKE_OPEN','MANAGER_REVIEW','TRIAGE_PENDING','WAITING_TENANT','ASSIGNMENT_PENDING') AND NOT EXISTS (SELECT 1 FROM ticket_messages human WHERE human.organization_id=t.organization_id AND human.ticket_id=t.id AND human.author_role IN ('manager','contractor')) AND NOT EXISTS (SELECT 1 FROM maintenance_analyses a WHERE a.organization_id=t.organization_id AND a.ticket_id=t.id AND a.result->>'plan_version'=:plan_version AND a.result->>'source'='rules' AND a.created_at >= COALESCE((SELECT max(m.created_at) FROM ticket_messages m WHERE m.organization_id=t.organization_id AND m.ticket_id=t.id AND m.author_role!='system'),t.created_at) AND a.created_at >= COALESCE((SELECT max(m.created_at) FROM media_objects m WHERE m.organization_id=t.organization_id AND m.ticket_id=t.id AND m.status='READY'),t.created_at)) ORDER BY t.created_at DESC FOR UPDATE SKIP LOCKED LIMIT 1"), {"org": org, "plan_version": str(PLAN_VERSION)}).scalar_one_or_none()
         if unplanned is not None:
             from grok_bot.auth.permissions import Principal
             from grok_bot.domain.maintenance import get_ticket
@@ -287,7 +287,7 @@ def route_web_requests(engine, settings):
             principal = Principal(user_id=actor, organization_id=org, display_name=name, roles=("property_manager",), auth_method="maintenance_worker")
             details = get_ticket(session, org, unplanned, settings.session_secret, "manager")
             try:
-                analyze(session, settings, principal, details, f"auto-plan:{PLAN_VERSION}:{unplanned}:{fingerprint(details)}", "maintenance-planning", SystemClock().now())
+                analyze(session, settings, principal, details, f"auto-plan:rules:{PLAN_VERSION}:{unplanned}:{fingerprint(details)}", "maintenance-planning", SystemClock().now())
             except HTTPException as exc:
                 if exc.status_code != 429:
                     raise

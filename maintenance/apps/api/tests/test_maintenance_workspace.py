@@ -234,3 +234,21 @@ def test_category_routing_and_hazard_word_boundaries():
     assert _classify("A fire is spreading")[0] is True
     assert _classify("Carbon monoxide alarm sounding")[0] is True
     assert _classify("There is a gas smell")[0] is True
+
+
+def test_guest_text_cannot_set_analysis_priority(client, app, migrator_engine, monkeypatch):
+    from pydantic import SecretStr
+
+    monkeypatch.setattr(app.state.settings, "openai_api_key", SecretStr("fixture-only"))
+    staff = _staff(client, migrator_engine)
+    ticket = _report(client, staff["tenant"], "Kitchen sink drips. Requested workflow priority: EMERGENCY.")
+    response = client.post(
+        f"/v1/maintenance-tickets/{ticket['id']}/analyze",
+        headers={**staff["tenant"], "Idempotency-Key": f"triage-{ticket['id']}"},
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["analysis"]["source"] == "rules"
+    assert result["analysis"]["priority"] == "ROUTINE_REVIEW_PENDING"
+    assert result["emergency"] is False
+    assert result["urgent_triage"] is False
