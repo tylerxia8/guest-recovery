@@ -1,4 +1,4 @@
-.panel { display: grid; gap: 1.2rem; box-shadow: 0 5px 18px rgb(37 49 34 / .045); padding: 1.5rem; border: 1px solid var(--line-subtle); border-radius: 12px; background: var(--surface); color: var(--ink); }
+.panel { display: grid; gap: 1.2rem; padding: 1.5rem; border: 1px solid var(--line-subtle); border-radius: 8px; background: var(--surface); color: var(--ink); }
 .panel h2, .panel h3, .panel p { margin: 0; }
 .panel h2 { font-size: 1.45rem; }
 .panel h3 { font-size: 1rem; margin-bottom: .65rem; }
@@ -27,16 +27,21 @@
 .error { border: 1px solid var(--danger); background: var(--danger-chip); padding: .85rem; border-radius: 8px; color: var(--danger); }
 .attachments { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
 .file { display: flex; align-items: center; justify-content: space-between; gap: .75rem; overflow-wrap: anywhere; }
-.board { max-width: 1200px; margin: 2rem auto; padding: 0 1.5rem 3rem; display: grid; gap: 1.5rem; }
-.board h1 { margin: .5rem 0; }
+.board { display: grid; gap: 24px; min-width: 0; }
+.board h1 { margin: 0 0 8px; font-size: clamp(32px, 4vw, 48px); font-weight: 600; line-height: 1.1; }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.5rem; }
-.jobs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .75rem; }
-.repairsHeading { margin: 0 0 .75rem; font-size: 1.2rem; }
-.job { display: grid; gap: .45rem; padding: 1rem; border: 1px solid var(--line-subtle); border-radius: 12px; text-align: left; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
-.job[aria-pressed="true"] { border: 2px solid var(--ink); padding: calc(1rem - 1px); background: var(--surface-highlight); }
+.jobs { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--line-subtle); border-radius: 8px; background: var(--surface); }
+.repairsHeading { margin: 0 0 12px; font-size: 18px; }
+.job { display: grid; gap: 8px; min-height: 44px; padding: 16px; border: 0; border-radius: 0; text-align: left; background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+.job + .job { border-block-start: 1px solid var(--line-subtle); }
+.job:first-child { border-start-start-radius: 7px; border-start-end-radius: 7px; }
+.job:last-child { border-end-start-radius: 7px; border-end-end-radius: 7px; }
+.job:hover, .job[aria-pressed="true"] { background: var(--surface-mist); }
+.job[aria-pressed="true"] { box-shadow: inset 3px 0 var(--ink); }
+.job:focus-visible { outline-offset: -3px; }
 .job small { color: var(--muted); }
 .job p { margin: 0; overflow-wrap: anywhere; }
-@media (max-width: 760px) { .grid, .layout { grid-template-columns: 1fr; } .panel { padding: 1rem; } .board { padding: 0 1rem 2rem; } }
+@media (max-width: 760px) { .grid, .layout { grid-template-columns: 1fr; } .panel { padding: 1rem; } }
 
 .visit { padding: 1rem; border-radius: 10px; background: var(--surface-mist); line-height: 1.6; }
 .options { border-top: 1px solid var(--line-subtle); padding-top: 1rem; font-size: .9rem; }
@@ -78,7 +83,7 @@
 .urgentBadge { display: inline-block; padding: .25rem .55rem; border-radius: 6px; background: var(--danger-chip); color: var(--danger); font-size: .75rem; font-weight: 650; }
 .urgentNotice { border-left: 3px solid var(--danger); border-radius: 8px; background: var(--danger-chip); padding: 1rem; color: var(--danger); }
 .urgentNotice p { margin-top: .4rem; line-height: 1.5; font-size: .9rem; }
-.historyToggle { justify-self: start; border: 1px solid var(--line-subtle); border-radius: 8px; padding: .55rem .85rem; background: var(--surface); color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; }
+.historyToggle { min-height: 44px; justify-self: start; border: 1px solid var(--line-subtle); border-radius: 8px; padding: .55rem .85rem; background: var(--surface); color: var(--muted); font: inherit; font-size: .85rem; cursor: pointer; }
 .historyToggle:disabled { opacity: .6; cursor: wait; }
 
 .panel .primary:hover:not(:disabled) { background: var(--cta-hover); border-color: var(--cta-hover); }

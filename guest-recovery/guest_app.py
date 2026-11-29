@@ -373,7 +373,7 @@ class Handler(BaseHTTPRequestHandler):
         from urllib.parse import urlencode
 
         page = (ROOT / 'web' / 'private-workspace.html').read_text().replace(
-            '<!-- turnover-link -->', '<a href="' + escape(issuer, quote=True) + '">Back to Cleaner</a>'
+            '<!-- turnover-link -->', '<a href="' + escape(issuer, quote=True) + '">Workspace home</a>'
         )
         from private_handoffs import case_links, lookup as lookup_handoff, remember as remember_handoff, render_status, stay_time
 
@@ -555,17 +555,18 @@ class Handler(BaseHTTPRequestHandler):
                 if any(not isinstance(stay, dict) for stay in records):
                     raise AuthError(503, 'Cleaner stays are temporarily unavailable.')
                 rows = ''.join(
-                    '<li><strong>' + escape(str(stay.get('property_name', ''))) + '</strong> · '
-                    + escape(stay_time(stay.get('checkin_at'))) + ' to '
-                    + escape(stay_time(stay.get('checkout_at'))) + ' · <a href="/messages?'
+                    '<li><a class="stay-link" href="/messages?'
                     + escape(urlencode({
                         'property_external_id': stay.get('property_external_id', ''),
                         'reservation_external_id': stay.get('reservation_external_id', ''),
-                    })) + '">View guest messages</a></li>'
+                    })) + '"><span><strong>' + escape(str(stay.get('property_name', '')))
+                    + '</strong><small>' + escape(stay_time(stay.get('checkin_at'))) + ' to '
+                    + escape(stay_time(stay.get('checkout_at'))) + '</small></span>'
+                    + '<span aria-hidden="true">→</span></a></li>'
                     for stay in records
                 )
                 content = '<h2>Current stays and upcoming arrivals</h2>'
-                content += '<ul>' + rows + '</ul>' if rows else '<p>No imported current stays or upcoming arrivals.</p>'
+                content += '<ul class="stay-list">' + rows + '</ul>' if rows else '<p>No imported current stays or upcoming arrivals.</p>'
                 if data.get('has_more') is True:
                     content += '<p>Showing the first 100 stays.</p>'
         except AuthError as error:
