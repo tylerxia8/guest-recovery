@@ -95,7 +95,9 @@ test("an existing manager accepts an invitation and chooses the new company", as
   await page.route("**/api/dashboard", route => route.fulfill({status: 503, json: {}}));
   await page.getByRole("link", {name: "Open Cleaner"}).click();
   await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("navigation", {name: "Cleaner navigation"})).toHaveCount(0);
+  const cleanerNavigation = page.getByRole("navigation", {name: "Cleaner navigation"});
+  await expect(cleanerNavigation.getByRole("link")).toHaveText(["Dashboard", "Cleaners", "Hospitable"]);
+  await expect(cleanerNavigation.getByRole("link", {name: "Dashboard"})).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("navigation", {name: "Workspace tools"})).toHaveCount(0);
   await page.getByRole("link", {name: "Lucena Systems"}).click();
   await expect(page).toHaveURL(/\/home$/);

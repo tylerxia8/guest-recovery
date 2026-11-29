@@ -49,6 +49,13 @@ export function AppFrame({ children, demo = false, connected = false, sourceMode
   if (pathname === "/signup") return <><p><Link href="/workspaces">Switch workspace</Link></p>{children}</>;
   if (pathname === "/onboarding" || pathname === "/cleaner" || pathname === "/login" || pathname === "/join") return <>{children}</>;
 
+  const inCleaner = ["/dashboard", "/cleaners", "/reservations", "/properties", "/schedules", "/tomorrow", "/exceptions", "/locations", "/setup"].includes(pathname);
+  const cleanerLinks = NAV_LINKS.map(({ label, href, icon: Icon }) => (
+    <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
+      <Icon size={16} strokeWidth={2} aria-hidden="true" />{label}
+    </Link>
+  ));
+
   if (workspaceSignup) return <>
     <header className="app-header workspace-header"><Link href="/home" className="brand"><Image src="/brand/turnover-mark.svg" alt="" width={42} height={42} className="brand-symbol" aria-hidden="true" /><span className="brand-wordmark">Lucena Systems</span></Link>{connected ? <details className="workspace-account" key={pathname}><summary>Account <ChevronDown size={14} aria-hidden="true" /></summary><div className="workspace-menu-panel"><Link href="/workspaces">Switch workspace</Link><Link href="/security" aria-current={pathname === "/security" ? "page" : undefined}>Security</Link><button type="button" disabled={busy} onClick={async () => {
       setBusy(true); setMessage("");
@@ -58,6 +65,7 @@ export function AppFrame({ children, demo = false, connected = false, sourceMode
         router.replace("/login"); router.refresh();
       } catch { setMessage("Could not sign out. Try again."); setBusy(false); }
     }}>Sign out</button></div></details> : <Link href={pathname === "/login" ? "/signup" : "/login"}>{pathname === "/login" ? "Create account" : "Sign in"}</Link>}</header>
+    {connected && inCleaner ? <nav className="cleaner-navigation" aria-label="Cleaner navigation">{cleanerLinks}</nav> : null}
     {sessionExpired ? <p role="alert">Your session expired. <Link href="/login">Sign in to continue</Link>.</p> : null}
     {message ? <p role="alert">{message}</p> : null}{children}
   </>;
@@ -67,11 +75,7 @@ export function AppFrame({ children, demo = false, connected = false, sourceMode
       <header className="app-header"><Link href="/" className="brand" aria-label="Cleaner home"><Image src="/brand/turnover-mark.svg" alt="" width={42} height={42} className="brand-symbol" aria-hidden="true" /><span className="brand-wordmark">Cleaner<small>Cleaning coordination</small></span></Link>{!liveReadOnly ? <div className="app-header-meta"><span className="mode-pill"><span className="mode-dot" aria-hidden="true" />{demo ? "Synthetic demo · Nov 10, 2026 · 1 PM ET" : "Mock workspace"}</span></div> : null}</header>
       {liveReadOnly ? null : <ShellBanner />}
       <nav className="cleaner-navigation" aria-label="Primary">
-        {NAV_LINKS.map(({ label, href, icon: Icon }) => (
-          <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
-            <Icon size={16} strokeWidth={2} aria-hidden="true" />{label}
-          </Link>
-        ))}
+        {cleanerLinks}
         {liveReadOnly ? <Link href="/setup" aria-current={pathname === "/setup" ? "page" : undefined}><Settings size={16} strokeWidth={2} aria-hidden="true" />Setup</Link> : null}
       </nav>
       {!liveReadOnly || !connected || sessionExpired ? <div className="session-bar">
