@@ -13,6 +13,7 @@ from app.db import session_factory
 from app.models.workspace_connection import WorkspaceConnection
 from app.services.field_cipher import protect_text
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 
 def test_invited_manager_shares_connection_and_can_be_removed(
@@ -98,7 +99,12 @@ def test_invited_manager_shares_connection_and_can_be_removed(
         assert len(sent) == 1
         assert sign_up("wrong@example.test", code).status_code == 403
         key = str(uuid.uuid4())
-        response = sign_up("member@example.test", code, key)
+        with session_factory(hosted, workspace_id)() as in_progress:
+            in_progress.execute(
+                text("SELECT id FROM workspaces WHERE id = :id FOR KEY SHARE"),
+                {"id": workspace_id},
+            )
+            response = sign_up("member@example.test", code, key)
         assert response.status_code == 201, response.text
         member = response.json()
         assert member["workspace_id"] == str(workspace_id)

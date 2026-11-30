@@ -111,9 +111,10 @@ def workspace_owner_id(session: Session, workspace_id: uuid.UUID) -> uuid.UUID:
 
 
 def lock_active_workspace(session: Session, workspace_id: uuid.UUID) -> bool:
+    # Serialize membership changes without blocking foreign-key checks in other workspace transactions.
     return (
         session.scalar(
-            text("SELECT deleted_at IS NULL FROM workspaces WHERE id = :id FOR UPDATE"),
+            text("SELECT deleted_at IS NULL FROM workspaces WHERE id = :id FOR NO KEY UPDATE"),
             {"id": workspace_id},
         )
         is True
