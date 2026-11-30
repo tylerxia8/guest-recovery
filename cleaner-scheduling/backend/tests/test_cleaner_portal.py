@@ -72,7 +72,7 @@ def test_releasing_house_immediately_opens_manager_alert(monkeypatch, settings, 
     assert offer.status == "open"
 
     session.scalars.return_value = [alert]
-    coordination._resolve_offer_alert(session, clock, offer)
+    coordination.resolve_offer_alert(session, clock, offer)
     assert alert.status == "resolved"
 
 
