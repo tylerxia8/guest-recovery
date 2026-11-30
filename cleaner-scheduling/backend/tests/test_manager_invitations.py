@@ -98,7 +98,10 @@ def test_invited_manager_shares_connection_and_can_be_removed(
         assert len(sent) == 1
         assert sign_up("wrong@example.test", code).status_code == 403
         key = str(uuid.uuid4())
-        response = sign_up("member@example.test", code, key)
+        with session_factory(hosted, workspace_id)() as in_progress:
+            # A workspace transaction obtains FOR SHARE as soon as it begins.
+            assert in_progress.get(WorkspaceConnection, workspace_id) is not None
+            response = sign_up("member@example.test", code, key)
         assert response.status_code == 201, response.text
         member = response.json()
         assert member["workspace_id"] == str(workspace_id)

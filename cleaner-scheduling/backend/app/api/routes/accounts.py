@@ -479,7 +479,8 @@ def join_workspace(
     workspace_id = invite.workspace_id
     if not lock_active_workspace(session, workspace_id):
         raise AppError("invitation_required", "This invitation is unavailable.", 403)
-    invite = session.get(ManagerInvitation, invitation_hash, populate_existing=True)
+    session.execute(text("SELECT set_config('app.workspace_id', :id, true)"), {"id": str(workspace_id)})
+    invite = session.get(ManagerInvitation, invitation_hash, populate_existing=True, with_for_update=True)
     if invite is None or invite.expires_at <= now or invite.email != login.email:
         raise AppError("invitation_required", "This invitation is unavailable.", 403)
     if (
@@ -506,7 +507,6 @@ def join_workspace(
         signup_key_hash=token_digest(secrets.token_urlsafe(32)),
         signup_request_hash="",
     )
-    session.execute(text("SELECT set_config('app.workspace_id', :id, true)"), {"id": str(workspace_id)})
     session.add(member)
     session.add(
         OperatorProfile(
