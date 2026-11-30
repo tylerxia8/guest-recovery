@@ -173,7 +173,7 @@ def signup(
         if invited_workspace is None or not lock_active_workspace(session, invited_workspace):
             raise AppError("invitation_required", "This invitation is unavailable.", 403)
         workspace_id = invited_workspace
-        invitation = session.get(ManagerInvitation, invitation_hash)
+        invitation = session.get(ManagerInvitation, invitation_hash, with_for_update=True)
         if invitation is None or invitation.email != email or invitation.expires_at <= now:
             raise AppError("invitation_required", "This invitation is unavailable.", 403)
         session.delete(invitation)
