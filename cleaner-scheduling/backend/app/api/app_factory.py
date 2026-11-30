@@ -136,10 +136,14 @@ def create_app(settings: Settings, clock: Clock | None = None) -> FastAPI:
             cleaning_time = (
                 request.method == "PATCH" and re.fullmatch(r"/v1/properties/[0-9a-f-]{36}", path) is not None
             )
+            manager_completion = (
+                request.method == "POST" and re.fullmatch(r"/v1/tasks/[0-9a-f-]{36}/complete", path) is not None
+            )
             if (
                 request.method not in {"GET", "HEAD", "OPTIONS"}
                 and not local_setup
                 and not cleaning_time
+                and not manager_completion
                 and not local_schedule
                 and not manager_workspace_write
                 and not operations_write

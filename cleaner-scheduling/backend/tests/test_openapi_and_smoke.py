@@ -83,6 +83,7 @@ def test_openapi_lists_foundation_and_ingestion_routes(client: TestClient) -> No
         "/v1/setup",
         "/v1/sms-messages",
         "/v1/tasks",
+        "/v1/tasks/{task_id}/complete",
         "/v1/tasks/{task_id}/target",
         "/v1/webhooks/hospitable",
         "/v1/webhooks/twilio/inbound",
