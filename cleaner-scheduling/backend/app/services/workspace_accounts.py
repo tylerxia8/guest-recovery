@@ -111,10 +111,14 @@ def workspace_owner_id(session: Session, workspace_id: uuid.UUID) -> uuid.UUID:
 
 
 def lock_active_workspace(session: Session, workspace_id: uuid.UUID) -> bool:
-    # Serialize membership changes without blocking foreign-key checks in other workspace transactions.
+    # Serialize invitation acceptance independently of workspace sessions holding FOR SHARE.
+    session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:scope, 0))"),
+        {"scope": f"manager-membership:{workspace_id}"},
+    )
     return (
         session.scalar(
-            text("SELECT deleted_at IS NULL FROM workspaces WHERE id = :id FOR NO KEY UPDATE"),
+            text("SELECT deleted_at IS NULL FROM workspaces WHERE id = :id FOR SHARE"),
             {"id": workspace_id},
         )
         is True
