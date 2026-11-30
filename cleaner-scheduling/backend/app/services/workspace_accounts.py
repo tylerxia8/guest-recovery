@@ -159,24 +159,20 @@ def signup(
     encoded = password_hash(password)
     if session.scalar(select(ManagerAccount.id).where(ManagerAccount.email == email)) is not None:
         raise AppError("signup_unavailable", "Unable to create this account. Try signing in.", 409)
-    if team_invite is None:
+    invitation_hash = token_digest(team_invite) if team_invite is not None else None
+    if invitation_hash is None:
         workspace_id = uuid.uuid4()
         session.execute(
             text("INSERT INTO workspaces (id, created_at, name) VALUES (:id, :now, :name)"),
             {"id": workspace_id, "now": now, "name": name},
         )
     else:
-        invitation_hash = token_digest(team_invite)
         invited_workspace = session.scalar(
             select(ManagerInvitation.workspace_id).where(ManagerInvitation.token_hash == invitation_hash)
         )
         if invited_workspace is None or not lock_active_workspace(session, invited_workspace):
             raise AppError("invitation_required", "This invitation is unavailable.", 403)
         workspace_id = invited_workspace
-        invitation = session.get(ManagerInvitation, invitation_hash, with_for_update=True)
-        if invitation is None or invitation.email != email or invitation.expires_at <= now:
-            raise AppError("invitation_required", "This invitation is unavailable.", 403)
-        session.delete(invitation)
     account = ManagerAccount(
         id=uuid.uuid4(),
         email=email,
@@ -192,6 +188,11 @@ def signup(
         session.execute(
             text("SELECT set_config('app.workspace_id', :workspace, true)"), {"workspace": str(workspace_id)}
         )
+    if invitation_hash is not None:
+        invitation = session.get(ManagerInvitation, invitation_hash, with_for_update=True)
+        if invitation is None or invitation.email != email or invitation.expires_at <= now:
+            raise AppError("invitation_required", "This invitation is unavailable.", 403)
+        session.delete(invitation)
     session.add(account)
     session.flush()
     session.add(
