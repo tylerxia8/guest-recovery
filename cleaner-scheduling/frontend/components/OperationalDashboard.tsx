@@ -9,7 +9,7 @@ import { EarlyCheckout } from "./EarlyCheckout";
 import { DemoAutomation } from "./DemoAutomation";
 import { EmptyState } from "./EmptyState";
 
-export type TaskRow = { kind?: string; guest_scope?: string | null; version?: number; confirmed_checkout_at?: string | null; can_confirm_early_checkout?: boolean; duration_minutes?: number | null; id: string; property_name: string; cleaner_name: string | null; planned_start: string | null; planned_end: string | null; acknowledged: boolean; status: string; pending: boolean; deadline_at: string | null; release_at: string; cleaned?: boolean; completed_at?: string | null; overdue?: boolean; assignment_status?: string | null; needs_assignment?: boolean; deadline_conflict?: boolean; travel_before_seconds?: number | null; travel_from?: string | null; travel_source?: string | null };
+export type TaskRow = { kind?: string; guest_scope?: string | null; version?: number; confirmed_checkout_at?: string | null; can_confirm_early_checkout?: boolean; can_mark_cleaned?: boolean; duration_minutes?: number | null; id: string; property_name: string; cleaner_name: string | null; planned_start: string | null; planned_end: string | null; acknowledged: boolean; status: string; pending: boolean; deadline_at: string | null; release_at: string; cleaned?: boolean; completed_at?: string | null; overdue?: boolean; assignment_status?: string | null; needs_assignment?: boolean; deadline_conflict?: boolean; travel_before_seconds?: number | null; travel_from?: string | null; travel_source?: string | null };
 const time = (value: string | null) => value ? new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(new Date(value)) : "No deadline";
 const datedTime = (value: string | null | undefined) => value ? new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}).format(new Date(value)) : "Not scheduled";
 const phoneLayoutQuery = "(max-width: 700px)";
@@ -69,6 +69,8 @@ export function OperationalDashboard({demo, canWrite, workspaceSignupEnabled = f
   const phoneLayout = useSyncExternalStore(subscribeToPhoneLayout, isPhoneLayout, serverPhoneLayout);
   const [filter, setFilter] = useState("open");
   const [checkoutNotice, setCheckoutNotice] = useState("");
+  const [completingTask, setCompletingTask] = useState<string | null>(null);
+  const [completionError, setCompletionError] = useState<{id: string; message: string} | null>(null);
   const [search, setSearch] = useState("");
   const [serviceDate, setServiceDate] = useState("");
   const [refreshTick, setRefreshTick] = useState(0);
@@ -116,6 +118,35 @@ export function OperationalDashboard({demo, canWrite, workspaceSignupEnabled = f
       return date.toISOString().slice(0, 10);
     });
   }
+  async function markCleaned(task: TaskRow) {
+    if (!task.version || completingTask || !window.confirm(`Confirm that cleaning is complete at ${task.property_name}?`)) return;
+    setCompletingTask(task.id);
+    setCompletionError(null);
+    try {
+      await api(`/tasks/${task.id}/complete`, {
+        method: "POST",
+        headers: {"Idempotency-Key": crypto.randomUUID(), "If-Match": String(task.version)},
+      });
+      setCheckoutNotice(`${task.property_name} was marked cleaned.`);
+      setRefreshTick(value => value + 1);
+    } catch (failure) {
+      setCompletionError({id: task.id, message: (failure as Error).message || "Could not mark the cleaning complete."});
+      if ((failure as ApiError).status === 409) setRefreshTick(value => value + 1);
+    } finally {
+      setCompletingTask(null);
+    }
+  }
+
+  function completionAction(task: TaskRow) {
+    if (!task.can_mark_cleaned || !task.version) return null;
+    return <div className="manager-completion">
+      <button type="button" className="workspace-secondary" disabled={completingTask !== null} onClick={() => void markCleaned(task)}>
+        {completingTask === task.id ? "Saving…" : "Mark cleaned"}
+      </button>
+      {completionError?.id === task.id ? <p role="alert">{completionError.message}</p> : null}
+    </div>;
+  }
+
   return <main className="cleaning-dashboard">
     <header className="cleaning-dashboard-heading"><div><h1>{!serviceDate || isToday ? "Today’s cleaning" : "Cleaning schedule"}</h1><p>{data ? new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric"}).format(new Date(`${data.service_date}T12:00:00Z`)) : "Loading your day"} · Eastern time</p></div><div className="daily-date-control"><button type="button" className="daily-date-arrow" aria-label="Previous day" disabled={!snapshot?.data} onClick={() => moveDate(-1)}><ChevronLeft size={18} aria-hidden="true" /></button><label>View date<input aria-label="Service date" type="date" value={serviceDate || data?.service_date || ""} onChange={event => setServiceDate(event.target.value)} /></label><button type="button" className="daily-date-arrow" aria-label="Next day" disabled={!snapshot?.data} onClick={() => moveDate(1)}><ChevronRight size={18} aria-hidden="true" /></button><button type="button" onClick={() => setServiceDate("")}>Today</button></div></header>
     {workspaceSignupEnabled ? <OnboardingEmailNotice /> : null}
@@ -146,7 +177,7 @@ export function OperationalDashboard({demo, canWrite, workspaceSignupEnabled = f
           <th scope="row"><strong>{task.property_name}</strong>{task.kind === "guest_touchup" ? <small>Guest touch-up{task.guest_scope ? ` · ${task.guest_scope}` : ""}</small> : null}<small>Ready after {datedTime(task.release_at)}{task.duration_minutes != null ? ` · ${task.duration_minutes} min` : ""}</small>{task.confirmed_checkout_at ? <small>Guest departure confirmed</small> : task.can_confirm_early_checkout && task.version ? <EarlyCheckout taskId={task.id} version={task.version} onConfirmed={message => {setCheckoutNotice(message); setRefreshTick(value => value + 1);}} /> : null}</th>
           <td><div className={`cleaner-assignment${!task.cleaner_name ? " is-unassigned" : ""}`}><span className="cleaner-initials" aria-hidden="true">{task.cleaner_name ? task.cleaner_name.split(/\s+/).filter(Boolean).map(part => part[0]).slice(0, 2).join("") : "—"}</span><div><strong>{task.cleaner_name ?? "Unassigned"}</strong><small>{task.planned_start ? `${datedTime(task.planned_start)} – ${time(task.planned_end)}` : "Not scheduled"}</small>{task.acknowledged && !done && status !== "Confirmed" ? <small>Cleaner confirmed</small> : null}</div></div></td>
           <td><span className={task.overdue ? "cleaning-deadline-overdue" : ""}>{task.deadline_at ? datedTime(task.deadline_at) : "Needs deadline"}</span>{task.overdue && status !== "Overdue" ? <small className="cleaning-deadline-overdue">Overdue</small> : null}{task.deadline_conflict && status !== "Deadline conflict" ? <small className="cleaning-deadline-overdue">Planned finish misses deadline</small> : null}</td>
-          <td><span className={`cleaning-task-status${done ? " is-cleaned" : task.overdue || task.deadline_conflict || task.assignment_status === "blocked" ? " needs-review" : !task.cleaner_name ? " is-unassigned" : ""}${status === "Overdue" ? " is-overdue" : ""}`}>{status}</span>{task.completed_at ? <small>{datedTime(task.completed_at)}</small> : null}</td>
+          <td><span className={`cleaning-task-status${done ? " is-cleaned" : task.overdue || task.deadline_conflict || task.assignment_status === "blocked" ? " needs-review" : !task.cleaner_name ? " is-unassigned" : ""}${status === "Overdue" ? " is-overdue" : ""}`}>{status}</span>{task.completed_at ? <small>{datedTime(task.completed_at)}</small> : null}{completionAction(task)}</td>
         </tr>;
       })}</tbody></table></div> :
       <ul className="cleaning-phone-list" aria-label="Cleaning jobs">{visible.map(task => {
@@ -166,6 +197,7 @@ export function OperationalDashboard({demo, canWrite, workspaceSignupEnabled = f
           </dl>
           {task.deadline_conflict && status !== "Deadline conflict" ? <small className="cleaning-deadline-overdue">Planned finish misses deadline</small> : null}
           {task.confirmed_checkout_at ? <small>Guest departure confirmed</small> : task.can_confirm_early_checkout && task.version ? <EarlyCheckout taskId={task.id} version={task.version} onConfirmed={message => {setCheckoutNotice(message); setRefreshTick(value => value + 1);}} /> : null}
+          {completionAction(task)}
           {canWrite && needsReview ? <a className="cleaning-phone-action" href={scheduleHref} aria-label={`Review schedule for ${task.property_name}`}>Review schedule</a> : null}
         </li>;
       })}</ul>}</> : data ? <EmptyState variant="dashboard" title={rows.length && filter === "open" && !query && !open.length ? "All cleaning is done" : rows.length ? "No matching cleans" : "No cleaning work on this date"} description={rows.length && filter === "open" && !query && !open.length ? "Open Cleaned to review finished work." : rows.length ? "Try another filter or search." : "Imported cleaning work will appear here."} /> : null}

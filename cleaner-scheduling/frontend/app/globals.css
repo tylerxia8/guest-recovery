@@ -844,3 +844,11 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
     font-size: 13px;
   }
 }
+
+.manager-completion {
+  margin-top: 8px;
+}
+
+.manager-completion button {
+  min-height: 44px;
+}

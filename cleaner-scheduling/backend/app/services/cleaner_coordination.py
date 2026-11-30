@@ -705,7 +705,7 @@ def assignment_action(
         previous_offer.status = "canceled"
         previous_offer.version += 1
         previous_offer.updated_at = now
-        _resolve_offer_alert(session, clock, previous_offer)
+        resolve_offer_alert(session, clock, previous_offer)
     session.flush()
     offer = CleaningOffer(
         id=uuid.uuid4(),
@@ -962,13 +962,13 @@ def claim_offer(
         )
     )
     _advance_day(session, clock, offer.service_date)
-    _resolve_offer_alert(session, clock, offer)
+    resolve_offer_alert(session, clock, offer)
     _audit(session, clock, cleaner, "assignment.claimed", assignment.id, {"offer_id": str(offer.id)})
     session.flush()
     return {"status": "claimed", "assignment_id": str(assignment.id), "offer_id": str(offer.id)}
 
 
-def _resolve_offer_alert(
+def resolve_offer_alert(
     session: Session,
     clock: Clock,
     offer: CleaningOffer,
@@ -1002,12 +1002,10 @@ def process_offer_deadlines(session: Session, settings: Settings, clock: Clock) 
             offer.status = "canceled"
             offer.version += 1
             offer.updated_at = clock.now()
-            _resolve_offer_alert(session, clock, offer)
+            resolve_offer_alert(session, clock, offer)
             continue
         if offer.status == "open" and offer.expires_at <= clock.now():
-            _resolve_offer_alert(
-                session, clock, offer, "The coverage window expired. See the unclaimed cleaning alert."
-            )
+            resolve_offer_alert(session, clock, offer, "The coverage window expired. See the unclaimed cleaning alert.")
             offer.status = "expired"
             offer.version += 1
             offer.updated_at = clock.now()

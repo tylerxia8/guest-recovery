@@ -196,6 +196,11 @@ def build_dashboard(
     def summary(task: CleaningTask) -> dict[str, object]:
         body = _task_summary(task)
         reservation = reservations.get(task.source_reservation_id)
+        body["can_mark_cleaned"] = (
+            bool({"owner", "manager"}.intersection(principal.roles))
+            and task.status not in {"completed", "canceled"}
+            and task.release_at <= now
+        )
         body["can_confirm_early_checkout"] = (
             task.kind == "departure"
             and bool({"owner", "manager"}.intersection(principal.roles))

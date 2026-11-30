@@ -18,8 +18,9 @@ from app.domain.errors import AppError
 from app.domain.principal import Principal
 from app.domain.tasks import eligible_for_future_dispatch
 from app.domain.timeutil import dump_utc
-from app.models import CleaningTask, OperationalException, Property
+from app.models import Assignment, CleaningOffer, CleaningTask, OperationalException, Property
 from app.services.audit import write_audit
+from app.services.cleaner_coordination import resolve_offer_alert
 from app.services.early_checkout import confirm_early_checkout
 from app.services.idempotency import request_digest, resolve_idempotency, store_idempotency
 from app.services.task_generation import recompute_property_tasks, set_manager_target
@@ -173,6 +174,88 @@ def post_target(
         wake = getattr(request.app.state, "wake_automation", None)
         if wake is not None:
             wake()
+    return JSONResponse(status_code=200, content=response)
+
+
+@router.post("/tasks/{task_id}/complete")
+def complete_task(
+    task_id: uuid.UUID,
+    request: Request,
+    principal: Principal = Depends(require_manager),
+    session: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    clock: Clock = Depends(get_clock),
+    idempotency_key: str = Depends(require_manager_idempotency_key),
+) -> JSONResponse:
+    expected = _if_match(request)
+    acquire_workspace_lock(session, get_workspace_id(session), SCHEDULE_PUBLICATION_LOCK)
+    route = f"/v1/tasks/{task_id}/complete"
+    digest = request_digest({"if_match": expected})
+    resolution = resolve_idempotency(
+        session, principal_subject=principal.subject, route=route, key=idempotency_key, digest=digest, clock=clock
+    )
+    if resolution.outcome == "replay" and resolution.body is not None and resolution.status is not None:
+        return JSONResponse(status_code=resolution.status, content=resolution.body)
+    if resolution.outcome == "conflict":
+        raise AppError("idempotency_conflict", "Idempotency-Key was reused with a different request.", 409)
+    task = session.scalar(select(CleaningTask).where(CleaningTask.id == task_id).with_for_update())
+    if task is None:
+        raise AppError("not_found", "Cleaning task was not found.", 404)
+    if task.version != expected:
+        raise AppError("stale_version", "Cleaning task changed. Refresh and try again.", 409)
+    now = clock.now()
+    if task.status in {"completed", "canceled"} or task.release_at > now:
+        raise AppError(
+            "completion_unavailable", "Only open cleaning jobs that are ready to start can be marked cleaned.", 409
+        )
+    task.status = "completed"
+    task.completed_at = task.updated_at = now
+    task.completion_actor = principal.subject
+    task.version += 1
+    for assignment in session.scalars(
+        select(Assignment)
+        .where(Assignment.task_id == task.id, Assignment.status.in_(("published", "acknowledged", "blocked")))
+        .with_for_update()
+    ):
+        assignment.status = "completed"
+        assignment.completed_at = assignment.updated_at = now
+        assignment.version += 1
+    for offer in session.scalars(
+        select(CleaningOffer)
+        .where(CleaningOffer.task_id == task.id, CleaningOffer.status.in_(("open", "expired")))
+        .with_for_update()
+    ):
+        offer.status = "canceled"
+        offer.updated_at = now
+        offer.version += 1
+        resolve_offer_alert(session, clock, offer, "Manager confirmed cleaning is complete.")
+    write_audit(
+        session,
+        clock=clock,
+        actor_type="operator",
+        actor_subject=principal.subject,
+        action="task.manager_completed",
+        entity_type="cleaning_task",
+        entity_id=task.id,
+        correlation_id=uuid.UUID(request.state.request_id),
+        reason="Manager confirmed cleaning is complete.",
+        redacted_changes={"status": "completed"},
+        request_id=request.state.request_id,
+    )
+    response = task_json(session, task)
+    store_idempotency(
+        session,
+        settings=settings,
+        clock=clock,
+        principal_subject=principal.subject,
+        route=route,
+        key=idempotency_key,
+        digest=digest,
+        status=200,
+        body=response,
+        resource_id=task.id,
+    )
+    session.commit()
     return JSONResponse(status_code=200, content=response)
 
 

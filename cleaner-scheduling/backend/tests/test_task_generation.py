@@ -428,3 +428,41 @@ def test_pending_task_is_not_dispatchable() -> None:
     )
     assert eligible_for_future_dispatch(status="ready", duration_minutes=None, blocking_exception_open=False) is False
     assert eligible_for_future_dispatch(status="ready", duration_minutes=120, blocking_exception_open=True) is False
+
+
+def test_manager_can_record_cleaning_after_checkout(client: TestClient) -> None:
+    _approve_scenario_policy(client)
+    set_mock_feed(
+        MockFeed(
+            pages=[
+                [
+                    {
+                        "provider": "mock",
+                        "external_id": "R-MANUAL",
+                        "property_external_id": "P-A",
+                        "status": "active",
+                        "checkin_at": "2026-11-09T16:00:00-05:00",
+                        "checkout_at": "2026-11-10T08:00:00-05:00",
+                        "source_revision": "1",
+                    }
+                ]
+            ]
+        )
+    )
+    _sync(client, "manager-clean-sync")
+    dashboard = "/v1/dashboard?service_date=2026-11-10"
+    [task] = client.get(dashboard, headers=_headers(MANAGER, "manager-clean-read")).json()["today"]
+    assert task["can_mark_cleaned"] is True
+    path = f"/v1/tasks/{task['id']}/complete"
+    version = {"If-Match": str(task["version"])}
+    denied = client.post(path, headers={**_headers("synthetic-viewer", "manager-clean-denied", ("viewer",)), **version})
+    assert denied.status_code == 403
+    headers = {**_headers(MANAGER, "manager-clean-write"), **version}
+    complete = client.post(path, headers=headers)
+    assert complete.status_code == 200, complete.text
+    assert complete.json()["completion_actor"] == MANAGER
+    assert client.post(path, headers=headers).json() == complete.json()
+    [finished] = client.get(dashboard, headers=_headers(MANAGER, "manager-clean-refresh")).json()["today"]
+    assert finished["status"] == "completed"
+    assert finished["completed_at"]
+    assert finished["can_mark_cleaned"] is False
