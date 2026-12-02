@@ -60,6 +60,8 @@ test.describe("manager setup and proxy account", () => {
     const cleanerName = `Synthetic setup cleaner ${Date.now()}`;
     await cleanerForm.getByLabel("Cleaner name").fill(cleanerName);
     await cleanerForm.getByLabel("Phone number").fill(`+1555555${String(Date.now() % 10000).padStart(4, "0")}`);
+    await cleanerForm.getByLabel("Email", {exact: true}).fill("cleaner@example.test");
+    await cleanerForm.getByLabel("Preferred email language").selectOption("es");
     await cleanerForm.getByRole("button", {name: "Add cleaner", exact: true}).click();
     await expect(page.getByRole("status")).toContainText("Cleaner added");
     await page.getByRole("combobox", {name: "Cleaner"}).selectOption({label: cleanerName});

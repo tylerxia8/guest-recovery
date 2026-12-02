@@ -174,6 +174,8 @@ def post_cleaner(
     clock: Clock = Depends(get_clock),
     idempotency_key: str = Depends(require_manager_idempotency_key),
 ) -> JSONResponse:
+    if settings.workspace_signup_enabled and (payload.email is None or payload.preferred_language is None):
+        raise AppError("cleaner_contact_required", "Enter a valid email and choose a preferred email language.", 422)
     body = payload.model_dump(mode="json")
     if "preferred_language" not in payload.model_fields_set:
         body.pop("preferred_language")

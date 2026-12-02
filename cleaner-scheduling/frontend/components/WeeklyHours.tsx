@@ -7,7 +7,7 @@ import { api } from "../lib/api";
 import { ReadingLanguages } from "./ReadingLanguages";
 import { useCleanerLanguage } from "../lib/cleaner-language";
 
-type Day = {weekday: number; start_time: string; end_time: string; break_start?: string; break_end?: string; origin_label?: string};
+type Day = {weekday: number; start_time: string; end_time: string; origin_label?: string};
 type Week = {version: number; cleaner_version: number; reading_languages: string[]; preferred_language: "en" | "es" | "pt" | null; days: Day[]; starting_address?: string; route_status?: string | null; cleaner_name?: string; routing_mode?: string};
 const translations: Record<string, {es: string; pt: string}> = {
   "Monday": {
@@ -130,25 +130,9 @@ const translations: Record<string, {es: string; pt: string}> = {
     "es": "Fin",
     "pt": "Fim"
   },
-  "Add a break (optional)": {
-    "es": "Añadir un descanso (opcional)",
-    "pt": "Adicionar uma pausa (opcional)"
-  },
-  "Break starts": {
-    "es": "Inicio del descanso",
-    "pt": "Início da pausa"
-  },
-  "Break ends": {
-    "es": "Fin del descanso",
-    "pt": "Fim da pausa"
-  },
   "Different hours on some days": {
     "es": "Horario diferente algunos días",
     "pt": "Horários diferentes em alguns dias"
-  },
-  "Break (optional)": {
-    "es": "Descanso (opcional)",
-    "pt": "Pausa (opcional)"
   },
   "No working days selected. Saving will mark you unavailable all week.": {
     "es": "No has seleccionado días de trabajo. Al guardar, no estarás disponible en toda la semana.",
@@ -158,13 +142,13 @@ const translations: Record<string, {es: string; pt: string}> = {
     "es": "No se pudo cargar el horario. Vuelve a abrir esta página. Si tu enlace caducó, pide uno nuevo a tu responsable.",
     "pt": "Não foi possível carregar os horários. Abra esta página novamente. Se seu link expirou, peça um novo ao seu responsável."
   },
-  "Your hours, breaks and starting address are saved. Your manager can review them now.": {
-    "es": "Tu horario, descansos y dirección de inicio están guardados. Tu responsable ya puede revisarlos.",
-    "pt": "Seus horários, pausas e endereço de partida foram salvos. Seu responsável já pode consultá-los."
+  "Your hours and starting address are saved. Your manager can review them now.": {
+    "es": "Tu horario y dirección de inicio están guardados. Tu responsable ya puede revisarlos.",
+    "pt": "Seus horários e endereço de partida foram salvos. Seu responsável já pode consultá-los."
   },
-  "We could not confirm your save. Check hours and breaks. If someone else edited them, reopen this page to reload. If your link expired, ask your manager for a new one.": {
-    "es": "No pudimos confirmar que se guardaron los cambios. Revisa el horario y los descansos. Si alguien los editó, vuelve a abrir esta página. Si el enlace caducó, pide uno nuevo a tu responsable.",
-    "pt": "Não foi possível confirmar o salvamento. Confira os horários e as pausas. Se alguém os alterou, abra esta página novamente. Se o link expirou, peça um novo ao seu responsável."
+  "We could not confirm your save. Check hours. If someone else edited them, reopen this page to reload. If your link expired, ask your manager for a new one.": {
+    "es": "No pudimos confirmar que se guardaron los cambios. Revisa el horario. Si alguien los editó, vuelve a abrir esta página. Si el enlace caducó, pide uno nuevo a tu responsable.",
+    "pt": "Não foi possível confirmar o salvamento. Confira os horários. Se alguém os alterou, abra esta página novamente. Se o link expirou, peça um novo ao seu responsável."
   }
 };
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -196,19 +180,18 @@ export function WeeklyHours(props: WeeklyHoursProps) {
     const form = new FormData(event.currentTarget); setBusy(true); setError(""); setNotice("");
     const days = weekdays.flatMap((_, weekday) => form.has(`day-${weekday}`) ? [{
       weekday, start_time: String(form.get(form.has("custom-hours") ? `start-${weekday}` : "usual-start")), end_time: String(form.get(form.has("custom-hours") ? `end-${weekday}` : "usual-end")),
-      break_start: form.get(form.has("custom-hours") ? `break-start-${weekday}` : "usual-break-start") || null, break_end: form.get(form.has("custom-hours") ? `break-end-${weekday}` : "usual-break-end") || null,
     }] : []);
     try {
       const result = await api<Week>(endpoint, {method: "POST", headers: {"Idempotency-Key": crypto.randomUUID(), ...(bearer ? {Authorization: `Bearer ${bearer}`} : {})}, body: JSON.stringify({expected_version: week.version, expected_cleaner_version: week.cleaner_version, reading_languages: form.getAll("reading_languages"), ...(selfService ? {preferred_language: language} : {}), days, starting_address: String(form.get("address")).trim()})});
       setWeek({...week, ...result, starting_address: String(form.get("address")).trim()});
-      setNotice(selfService ? "Your hours, breaks and starting address are saved. Your manager can review them now." : result.route_status === "ready" ? "Weekly hours saved. Starting-address driving times are saved for future schedules." : "Weekly hours and address saved. Driving times need attention before work can be assigned from this address.");
+      setNotice(selfService ? "Your hours and starting address are saved. Your manager can review them now." : result.route_status === "ready" ? "Weekly hours saved. Starting-address driving times are saved for future schedules." : "Weekly hours and address saved. Driving times need attention before work can be assigned from this address.");
     } catch {
       setError("save");
     } finally {setBusy(false);}
   }
   return <section className="weekly-hours" aria-label={t("Weekly working hours")}>{selfService && week?.cleaner_name ? <p className="eyebrow">{t("Welcome,")} {week.cleaner_name}</p> : null}<h2>{selfService ? t("When can you work?") : t("Regular weekly hours")}</h2>
-    <p>{t("Choose your days and usual hours. All times are Eastern.")}</p>
-    {error ? <p role="alert">{t(error === "load" ? "Weekly hours could not be loaded. Reopen this page to retry. If your link expired, ask your manager for a new one." : "We could not confirm your save. Check hours and breaks. If someone else edited them, reopen this page to reload. If your link expired, ask your manager for a new one.")}</p> : null}{notice ? <div className="weekly-saved" role="status">{selfService ? <><Image src="/illustrations/G12-success-light.svg" width={200} height={200} alt="" aria-hidden="true" className="weekly-saved-illustration" /><h3>{t("You’re all set")}</h3></> : null}<p>{t(notice)}</p>{selfService ? <button type="button" onClick={() => setNotice("")}>{t("Edit my details")}</button> : null}</div> : null}
+    <p>{selfService ? t("Choose your days and usual hours. All times are Eastern.") : "Choose the cleaner’s days and usual hours. All times are Eastern."}</p>
+    {error ? <p role="alert">{t(error === "load" ? "Weekly hours could not be loaded. Reopen this page to retry. If your link expired, ask your manager for a new one." : "We could not confirm your save. Check hours. If someone else edited them, reopen this page to reload. If your link expired, ask your manager for a new one.")}</p> : null}{notice ? <div className="weekly-saved" role="status">{selfService ? <><Image src="/illustrations/G12-success-light.svg" width={200} height={200} alt="" aria-hidden="true" className="weekly-saved-illustration" /><h3>{t("You’re all set")}</h3></> : null}<p>{t(notice)}</p>{selfService ? <button type="button" onClick={() => setNotice("")}>{t("Edit my details")}</button> : null}</div> : null}
     {!week && !error ? <p>{t("Loading weekly hours")}</p> : null}
     {week && (!selfService || !notice) ? <form noValidate method="post" onSubmit={event => void save(event)} key={week.version}>
       <ReadingLanguages selected={week.reading_languages} disabled={busy} language={language} legend={selfService ? t("Languages you can read") : t("Languages this cleaner can read")} />
@@ -226,7 +209,7 @@ function WeeklyHoursFields({week, busy}: {week: Week; busy: boolean}) {
   const t = (text: string) => language === "en" ? text : translations[text]?.[language] ?? text;
   const first = week.days[0];
   const [selected, setSelected] = useState(week.days.map(day => day.weekday));
-  const [custom, setCustom] = useState(week.days.some(day => day.start_time !== first?.start_time || day.end_time !== first?.end_time || (day.break_start ?? "") !== (first?.break_start ?? "") || (day.break_end ?? "") !== (first?.break_end ?? "")));
+  const [custom, setCustom] = useState(week.days.some(day => day.start_time !== first?.start_time || day.end_time !== first?.end_time));
   return <div className="weekly-availability-fields">
     <fieldset className="weekly-days" disabled={busy}><legend>{t("Working days")}</legend><div>{weekdays.map((name, weekday) => <label key={name} title={t(name)} className={selected.includes(weekday) ? "is-selected" : ""}><input type="checkbox" name={`day-${weekday}`} aria-label={t(name)} checked={selected.includes(weekday)} onChange={event => setSelected(previous => event.target.checked ? [...previous, weekday] : previous.filter(day => day !== weekday))} /><span>{t(name).slice(0, 3)}</span></label>)}</div><p className="muted">{t("Leave days off unchecked.")}</p></fieldset>
     <fieldset className="weekly-usual-hours" disabled={busy || custom || !selected.length} hidden={custom} onChange={event => {
@@ -239,14 +222,14 @@ function WeeklyHoursFields({week, busy}: {week: Week; busy: boolean}) {
     }}><legend>{t("Usual workday")}</legend><div className="weekly-time-pair">
       <label>{t("Start")}<input type="time" name="usual-start" required defaultValue={first?.start_time} /></label>
       <label>{t("Finish")}<input type="time" name="usual-end" required defaultValue={first?.end_time} /></label>
-    </div><details open={!!first?.break_start || !!first?.break_end}><summary>{t("Add a break (optional)")}</summary><div className="weekly-time-pair"><label>{t("Break starts")}<input type="time" name="usual-break-start" defaultValue={first?.break_start} /></label><label>{t("Break ends")}<input type="time" name="usual-break-end" defaultValue={first?.break_end} /></label></div></details></fieldset>
+    </div></fieldset>
     <label className="weekly-custom-toggle"><input type="checkbox" name="custom-hours" checked={custom} disabled={busy} onChange={event => setCustom(event.target.checked)} />{t("Different hours on some days")}</label>
     <div className="weekly-custom-hours" hidden={!custom}>{weekdays.map((name, weekday) => {
       const day = week.days.find(day => day.weekday === weekday);
       return <fieldset key={name} disabled={busy || !custom || !selected.includes(weekday)} hidden={!selected.includes(weekday)}><legend>{t(name)}</legend><div className="weekly-time-pair">
         <label>{t("Start")}<input type="time" name={`start-${weekday}`} required defaultValue={day?.start_time ?? first?.start_time} /></label>
         <label>{t("Finish")}<input type="time" name={`end-${weekday}`} required defaultValue={day?.end_time ?? first?.end_time} /></label>
-      </div><details open={!!day?.break_start || !!day?.break_end}><summary>{t("Break (optional)")}</summary><div className="weekly-time-pair"><label>{t("Break starts")}<input type="time" name={`break-start-${weekday}`} defaultValue={day ? day.break_start : first?.break_start} /></label><label>{t("Break ends")}<input type="time" name={`break-end-${weekday}`} defaultValue={day ? day.break_end : first?.break_end} /></label></div></details></fieldset>;
+      </div></fieldset>;
     })}</div>
     {!selected.length ? <p className="muted">{t("No working days selected. Saving will mark you unavailable all week.")}</p> : null}
   </div>;

@@ -68,7 +68,7 @@ class TeamWrite(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     email: str = Field(min_length=3, max_length=254)
     reading_languages: ReadingLanguages = Field(default_factory=list)
-    preferred_language: PreferredLanguage | None = None
+    preferred_language: PreferredLanguage
 
     @field_validator("name")
     @classmethod

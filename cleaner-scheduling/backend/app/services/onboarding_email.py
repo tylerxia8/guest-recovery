@@ -71,7 +71,7 @@ def onboarding_preview(
         "body": (
             f"Hi {cleaner.display_name},\n\n"
             "Your property manager invited you to Cleaner. "
-            "Set your working hours, breaks and starting address here:\n\n"
+            "Set your working hours and starting address here:\n\n"
             f"{url}\n\nThis private link expires {expires}. Do not forward it.\n"
         ),
     }

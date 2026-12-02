@@ -31,9 +31,9 @@ export function CleanerSetup({ canWrite, sourceMode = "mock", configureEmail = f
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
     void act(async () => {
       const row = await api<Cleaner>("/cleaners", {method: "POST", headers: {"Idempotency-Key": crypto.randomUUID()}, body: JSON.stringify({
-        display_name: String(data.get("name")).trim(), phone: data.get("phone"), email: String(data.get("email") ?? "").trim() || null, excluded_property_ids: data.getAll("exclusions"),
+        display_name: String(data.get("name")).trim(), phone: data.get("phone"), email: String(data.get("email") ?? "").trim(), excluded_property_ids: data.getAll("exclusions"),
         max_jobs: data.get("maxJobs") ? Number(data.get("maxJobs")) : null,
-        reading_languages: data.getAll("reading_languages"), preferred_language: data.get("preferred_language") || null,
+        reading_languages: data.getAll("reading_languages"), preferred_language: data.get("preferred_language"),
       })});
       setItems((await api<{items: Cleaner[]}>("/cleaners")).items); setCleaner(row.id); setEligibility(null); setWorkday(null); form.reset(); setHouseSearch("");
       setNotice(liveReadOnly ? "Cleaner saved locally. Now choose regular weekly hours. No message was sent." : "Cleaner added. Now choose regular weekly hours. Record consent before dispatch.");
@@ -44,7 +44,7 @@ export function CleanerSetup({ canWrite, sourceMode = "mock", configureEmail = f
     void act(async () => {
       await api(`/cleaners/${cleaner}/workday`, {method: "POST", headers: {"Idempotency-Key": crypto.randomUUID()}, body: JSON.stringify({
         service_date: day, expected_version: workday!.version, start_time: data.get("start"), end_time: data.get("end"),
-        break_start: data.get("breakStart") || null, break_end: data.get("breakEnd") || null, origin_label: data.get("origin"),
+        origin_label: data.get("origin"),
       })});
       setWorkday(await api<Workday>(`/cleaners/${cleaner}/availability?service_date=${day}`));
       setNotice("Date-specific hours saved in Eastern time. They override weekly hours for this date.");
@@ -58,9 +58,9 @@ export function CleanerSetup({ canWrite, sourceMode = "mock", configureEmail = f
         <fieldset className="cleaner-contact" aria-label="Contact details"><div className="cleaner-contact-grid">
           <label>Cleaner name<input name="name" required maxLength={80} placeholder="Full name" disabled={busy} /></label>
           <label>Phone number<input name="phone" type="tel" required maxLength={64} placeholder="(704) 555-0123" autoComplete="tel" aria-label="Phone number" aria-describedby="cleaner-phone-hint" disabled={busy} /><small id="cleaner-phone-hint">Use a country code outside the US.</small></label>
-          <label>Email <span className="field-optional">Optional</span><input name="email" type="email" maxLength={254} placeholder="cleaner@example.com" autoComplete="email" disabled={busy} /></label>
+          <label>Email<input name="email" type="email" required maxLength={254} placeholder="cleaner@example.com" autoComplete="email" disabled={busy} /></label>
         </div></fieldset>
-        <ReadingLanguages selected={[]} disabled={busy} legend="Languages they can read" /><PreferredLanguage disabled={busy} />
+        <ReadingLanguages selected={[]} disabled={busy} legend="Languages they can read" /><PreferredLanguage disabled={busy} required />
         <details className="cleaner-options"><summary>Options <span>Daily limit & house exceptions</span></summary><div className="cleaner-capacity"><label>Maximum houses per day <span className="field-optional">Optional</span><input name="maxJobs" type="number" min="1" max="20" step="1" placeholder="Default: 3" aria-label="Maximum houses per day (optional)" aria-describedby="cleaner-capacity-hint" disabled={busy} /></label><p id="cleaner-capacity-hint">Default: 3 houses, or up to 5 in one name group, such as HB 14 and HB 20. A lower limit always wins.</p></div>
         <details className="cleaner-house-exceptions"><summary>House exceptions <span className="field-optional">Optional</span></summary>
           <p>Select only houses they cannot clean.</p>
@@ -79,7 +79,7 @@ export function CleanerSetup({ canWrite, sourceMode = "mock", configureEmail = f
     </section> : null}
     {canWrite ? <section aria-label="Working day"><h2>Cleaner onboarding and hours</h2>
       <label>Cleaner<select value={cleaner} disabled={busy} onChange={event => {setCleaner(event.target.value); setEligibility(null); setWorkday(null);}}><option value="">Choose a cleaner</option>{items.map(item => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
-      {cleaner && eligibility ? <details><summary>House exceptions</summary><p>{eligibility.eligibility_policy === "allowlist" ? "This cleaner has a previously saved house list. Saving these exceptions switches them to all current and future houses except the exclusions below." : "All current and future houses are allowed except these exclusions."}</p><form key={`${cleaner}:${eligibility.version}`} method="post" onSubmit={event => {event.preventDefault(); const form = new FormData(event.currentTarget); void act(async () => {
+      {cleaner && eligibility ? <details><summary>Manager: edit house exceptions</summary><p>{eligibility.eligibility_policy === "allowlist" ? "This cleaner has a previously saved house list. Saving these exceptions switches them to all current and future houses except the exclusions below." : "All current and future houses are allowed except these exclusions."}</p><form key={`${cleaner}:${eligibility.version}`} method="post" onSubmit={event => {event.preventDefault(); const form = new FormData(event.currentTarget); void act(async () => {
         setEligibility(await api<Eligibility>(`/cleaners/${cleaner}/eligibility`, {method: "POST", headers: {"Idempotency-Key": crypto.randomUUID()}, body: JSON.stringify({expected_version: eligibility.version, excluded_property_ids: form.getAll("excluded")})}));
         setItems((await api<{items: Cleaner[]}>("/cleaners")).items); setNotice("House exceptions saved locally. New houses are automatically allowed.");
       });}}><label>Excluded houses<select name="excluded" multiple size={5} defaultValue={eligibility.excluded_property_ids}>{houses.map(house => <option key={house.id} value={house.id}>{house.name}</option>)}</select></label><button disabled={busy}>Save house exceptions</button></form></details> : null}
@@ -88,11 +88,9 @@ export function CleanerSetup({ canWrite, sourceMode = "mock", configureEmail = f
       {!liveReadOnly ? <details><summary>Date-specific hours (optional exception)</summary><p>These hours override the weekly schedule on this date.</p>
       <label>Working date<input type="date" value={day} onChange={event => {setDay(event.target.value); setWorkday(null);}} /></label>
       <button disabled={busy || !cleaner || !day} onClick={() => void act(async () => {setWorkday(await api<Workday>(`/cleaners/${cleaner}/availability?service_date=${day}`));})}>Load working day</button>
-      {workday && workday.work_intervals.length <= 1 && workday.unavailable_intervals.length <= 1 ? <form method="post" key={`${cleaner}:${day}:${workday.version}`} onSubmit={save}>
+      {workday && workday.work_intervals.length <= 1 ? <form method="post" key={`${cleaner}:${day}:${workday.version}`} onSubmit={save}>
         <label>Start time (Eastern)<input name="start" type="time" required defaultValue={localTime(workday.work_intervals[0]?.start_at)} /></label>
         <label>End time (Eastern)<input name="end" type="time" required defaultValue={localTime(workday.work_intervals[0]?.end_at)} /></label>
-        <label>Break starts (optional)<input name="breakStart" type="time" defaultValue={localTime(workday.unavailable_intervals[0]?.start_at)} /></label>
-        <label>Break ends (optional)<input name="breakEnd" type="time" defaultValue={localTime(workday.unavailable_intervals[0]?.end_at)} /></label>
         <label>Synthetic starting point<input name="origin" required pattern="synthetic:[a-zA-Z0-9_-]+" defaultValue={workday.origin_label ?? ""} placeholder="synthetic:cleaner-home" /></label>
         <button disabled={busy}>Save working day</button>
       </form> : null}</details> : null}</section> : null}
@@ -105,7 +103,7 @@ export function CleanerSetup({ canWrite, sourceMode = "mock", configureEmail = f
         <label>Fictional evidence reference<input name="evidence" required maxLength={200} placeholder="synthetic-fresh-consent:demo-example" /></label>
         <button disabled={busy}>Record synthetic consent</button>
       </form></section> : null}
-    {workday && (workday.work_intervals.length > 1 || workday.unavailable_intervals.length > 1) ? <p role="alert">This day has multiple shifts or breaks. The simple editor cannot change it safely.</p> : null}
+    {workday && workday.work_intervals.length > 1 ? <p role="alert">This day has multiple shifts. The simple editor cannot change it safely.</p> : null}
     {configureEmail && liveReadOnly ? <GmailSetup /> : null}
     <section className="cleaner-roster"><div className="cleaner-roster-heading"><h2>Your cleaners</h2><span>{items.length} on your team</span></div>{!items.length ? <EmptyState variant="cleaners" title="No cleaners" /> : null}<ul className="cleaner-roster-list">{items.map(item => <li key={item.id}>
       <div className="cleaner-roster-person"><span className="cleaner-initials" aria-hidden="true">{item.display_name.split(" ").slice(0, 2).map(name => name[0]).join("")}</span><div><strong>{item.display_name}</strong><small className="cleaner-roster-languages">Reads: {readingLanguages.filter(([code]) => item.reading_languages.includes(code)).map(([, name]) => name).join(", ") || "Not set"}</small></div></div>
