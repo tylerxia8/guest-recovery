@@ -266,8 +266,8 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
 .weekly-days label.is-selected { background: var(--surface-mist); border-color: var(--cta); color: var(--ink); box-shadow: inset 0 0 0 1px var(--cta); }
 .weekly-days input, .weekly-custom-toggle input { accent-color: var(--cta); }
 .weekly-time-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 420px; }
-.weekly-time-pair label { margin: 0 0 14px; }
-.weekly-time-pair input { width: 100%; min-height: 44px; }
+.weekly-time-pair label { min-width: 0; margin: 0 0 14px; }
+.weekly-time-pair input { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; min-height: 44px; }
 .weekly-custom-toggle { display: flex; flex-direction: row; align-items: center; gap: 8px; margin: 0 0 22px; min-height: 44px; }
 .weekly-availability-fields details { margin-bottom: 12px; }
 .weekly-availability-fields summary { margin-bottom: 12px; cursor: pointer; color: var(--link); }
@@ -324,8 +324,6 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
   .cleaner-onboarding .weekly-days > div { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
   .cleaner-onboarding .weekly-days label { min-height: 44px; }
   .cleaner-onboarding .weekly-time-pair { gap: 10px; }
-  .cleaner-onboarding .weekly-time-pair label,
-  .cleaner-onboarding .weekly-time-pair input { min-width: 0; }
   .cleaner-onboarding input[type="time"],
   .cleaner-onboarding .starting-address-field input,
   .cleaner-onboarding .cleaner-language-picker select { font-size: 16px; }
@@ -335,9 +333,10 @@ select[multiple] option:checked { background: var(--surface-mist); color: var(--
   .cleaner-onboarding .weekly-availability-fields details[open] { padding-bottom: 12px; }
   .cleaner-onboarding .weekly-availability-fields details[open] > summary { margin-bottom: 4px; }
 }
-@media (max-width: 410px) {
-  .cleaner-onboarding .weekly-time-pair { grid-template-columns: minmax(0, 1fr); }
-  .cleaner-onboarding .weekly-time-pair label { margin-bottom: 4px; }
+@media (max-width: 500px) {
+  .weekly-hours .weekly-time-pair { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .weekly-hours .weekly-time-pair label { margin-bottom: 4px; }
+  .weekly-hours .weekly-time-pair input { font-size: 16px; }
 }
 
 .operation-setup { max-width: 1240px; }

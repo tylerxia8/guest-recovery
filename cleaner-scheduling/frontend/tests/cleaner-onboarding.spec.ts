@@ -19,11 +19,16 @@ for (const [language, width] of [["en", 320], ["es", 390], ["pt", 430]] as const
     await page.goto(`/onboarding?lang=${language}#${token}`);
     const form = page.locator(".cleaner-onboarding form");
     await expect(form).toBeVisible();
+    await expect(form.locator('[name="excluded"], [name="exclusions"], [name="excluded_property_ids"]')).toHaveCount(0);
     await expect(page.locator("main")).toHaveAttribute("lang", language);
 
     const start = form.locator('[name="usual-start"]');
     const finish = form.locator('[name="usual-end"]');
     await expect(start).toHaveCSS("font-size", "16px");
+    const startBox = (await start.boundingBox())!;
+    const finishBox = (await finish.boundingBox())!;
+    expect(finishBox.y).toBeGreaterThanOrEqual(startBox.y + startBox.height);
+    expect(finishBox.x).toBeCloseTo(startBox.x);
     await start.fill("09:00");
     await finish.fill("17:00");
     const usualBreak = form.locator("summary").first();
