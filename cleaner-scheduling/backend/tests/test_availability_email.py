@@ -17,10 +17,11 @@ from zoneinfo import ZoneInfo
 import pytest
 from app.clock import FrozenClock
 from app.config import Settings
-from app.db import get_engine
+from app.db import get_engine, session_factory
 from app.domain.errors import AppError
 from app.models.workspace_connection import WorkspaceConnection
 from app.services.availability_email import run_availability_emails
+from app.services.workspace_lock import SCHEDULE_PUBLICATION_LOCK, acquire_workspace_lock
 from app.workspaces import Workspace
 from sqlalchemy.orm import sessionmaker
 
@@ -131,6 +132,36 @@ class TestRunAvailabilityEmails:
         assert workspace_a in queued_workspaces, f"Workspace A should be queued, got {queued_workspaces}"
         assert workspace_b in queued_workspaces, f"Workspace B should be queued, got {queued_workspaces}"
         assert len(queued_workspaces) == 2, f"Both workspaces should be queued, got {len(queued_workspaces)}"
+
+    def test_busy_workspace_is_retried_on_next_tick(
+        self,
+        settings: Settings,
+        workspace_a: uuid.UUID,
+        workspace_b: uuid.UUID,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        clock = FrozenClock(FIXED_DATE.replace(hour=9))
+        monkeypatch.setattr(Settings, "hosted_workspace", property(lambda self: True))
+        enabled = settings.model_copy(
+            update={
+                "local_email_automation_enabled": True,
+                "local_scheduling_enabled": True,
+                "gmail_assignment_send_enabled": True,
+            }
+        )
+
+        with patch("app.services.availability_email._queue") as queue:
+            with session_factory(enabled, workspace_a)() as held:
+                acquire_workspace_lock(held, workspace_a, SCHEDULE_PUBLICATION_LOCK)
+                run_availability_emails(enabled, clock)
+                assert [call.args[0].info["workspace_id"] for call in queue.call_args_list] == [workspace_b]
+
+            queue.reset_mock()
+            run_availability_emails(enabled, clock)
+            assert {call.args[0].info["workspace_id"] for call in queue.call_args_list} == {
+                workspace_a,
+                workspace_b,
+            }
 
     def test_run_at_2000_queues_neither_workspace(
         self,

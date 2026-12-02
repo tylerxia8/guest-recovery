@@ -22,7 +22,12 @@ from app.services.cleaner_language import email_language, local_date
 from app.services.email_addresses import normalize_email
 from app.services.field_cipher import protect_text, reveal_text
 from app.services.outbox_email import deliver_outbox_email, read_outbox_email, recover_stuck_outbox_emails
-from app.services.workspace_lock import SCHEDULE_PUBLICATION_LOCK, acquire_workspace_lock, get_workspace_id
+from app.services.workspace_lock import (
+    SCHEDULE_PUBLICATION_LOCK,
+    acquire_workspace_lock,
+    get_workspace_id,
+    try_acquire_workspace_lock,
+)
 from app.workspaces import LEGACY_WORKSPACE_ID, Workspace
 
 NY = ZoneInfo("America/New_York")
@@ -227,13 +232,18 @@ def run_availability_emails(settings: Settings, clock: Clock) -> None:
                 if connection is None or connection.completed_at is None:
                     continue
                 if in_window:
+                    # Scheduling may be active. Retry this workspace on the next worker tick.
+                    if not try_acquire_workspace_lock(session, identity, SCHEDULE_PUBLICATION_LOCK):
+                        continue
                     _queue(session, settings, clock, day)
             with factory() as session:
-                acquire_workspace_lock(session, get_workspace_id(session), SCHEDULE_PUBLICATION_LOCK)
+                if not try_acquire_workspace_lock(session, identity, SCHEDULE_PUBLICATION_LOCK):
+                    continue
                 recover_stuck_outbox_emails(session, clock, "cleaner.availability_request")
             while remaining and in_window:
                 with factory() as session:
-                    acquire_workspace_lock(session, get_workspace_id(session), SCHEDULE_PUBLICATION_LOCK)
+                    if not try_acquire_workspace_lock(session, identity, SCHEDULE_PUBLICATION_LOCK):
+                        break
                     event = session.scalar(
                         select(OutboxEvent)
                         .where(
