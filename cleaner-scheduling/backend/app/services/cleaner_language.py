@@ -16,8 +16,8 @@ COPY = {
         ),
         "onboarding_subject": "Tu enlace de registro en Cleaner",
         "onboarding": (
-            "Tu administrador te invitó a Cleaner. Elige tu idioma y configura tus horarios, "
-            "descansos y dirección de salida:\n\n{url}\n\nEste enlace privado vence el {expires} (hora"
+            "Tu administrador te invitó a Cleaner. Elige tu idioma y configura tus horarios y "
+            "dirección de salida:\n\n{url}\n\nEste enlace privado vence el {expires} (hora"
             " del Este). No lo compartas.\n"
         ),
         "assignment_subject": "Tu horario de limpieza — {day} — V{version}",
@@ -78,7 +78,7 @@ COPY = {
         "onboarding_subject": "Seu link de cadastro no Cleaner",
         "onboarding": (
             "Seu administrador convidou você para o Cleaner. Escolha seu idioma e configure seus "
-            "horários, intervalos e endereço de saída:\n\n{url}\n\nEste link privado expira em "
+            "horários e endereço de saída:\n\n{url}\n\nEste link privado expira em "
             "{expires} (horário do Leste). Não compartilhe.\n"
         ),
         "assignment_subject": "Sua programação de limpeza — {day} — V{version}",

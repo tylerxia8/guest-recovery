@@ -118,6 +118,19 @@ def test_invited_manager_shares_connection_and_can_be_removed(
         assert login.json()["workspace_id"] == str(workspace_id)
         assert login.json()["token"] != member["token"]
 
+        cleaner = client.post(
+            "/v1/cleaners",
+            headers={**auth(owner), "Idempotency-Key": str(uuid.uuid4())},
+            json={"display_name": "Fixture cleaner", "phone": "+17045550123"},
+        )
+        assert cleaner.status_code == 201, cleaner.text
+        weekly_hours = f"/v1/cleaners/{cleaner.json()['id']}/weekly-hours"
+        owner_hours = client.get(weekly_hours, headers=auth(owner))
+        manager_hours = client.get(weekly_hours, headers=auth(member))
+        assert owner_hours.status_code == manager_hours.status_code == 200
+        assert owner_hours.json() == manager_hours.json()
+        assert client.get(weekly_hours, headers=auth(other)).status_code == 403
+
         verifier = secrets.token_urlsafe(32)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
         grant = client.post(
