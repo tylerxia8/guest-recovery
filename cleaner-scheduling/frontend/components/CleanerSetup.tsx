@@ -31,9 +31,9 @@ export function CleanerSetup({ canWrite, sourceMode = "mock", configureEmail = f
     event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
     void act(async () => {
       const row = await api<Cleaner>("/cleaners", {method: "POST", headers: {"Idempotency-Key": crypto.randomUUID()}, body: JSON.stringify({
-        display_name: String(data.get("name")).trim(), phone: data.get("phone"), email: String(data.get("email") ?? "").trim() || null, excluded_property_ids: data.getAll("exclusions"),
+        display_name: String(data.get("name")).trim(), phone: data.get("phone"), email: String(data.get("email") ?? "").trim(), excluded_property_ids: data.getAll("exclusions"),
         max_jobs: data.get("maxJobs") ? Number(data.get("maxJobs")) : null,
-        reading_languages: data.getAll("reading_languages"), preferred_language: data.get("preferred_language") || null,
+        reading_languages: data.getAll("reading_languages"), preferred_language: data.get("preferred_language"),
       })});
       setItems((await api<{items: Cleaner[]}>("/cleaners")).items); setCleaner(row.id); setEligibility(null); setWorkday(null); form.reset(); setHouseSearch("");
       setNotice(liveReadOnly ? "Cleaner saved locally. Now choose regular weekly hours. No message was sent." : "Cleaner added. Now choose regular weekly hours. Record consent before dispatch.");
@@ -58,9 +58,9 @@ export function CleanerSetup({ canWrite, sourceMode = "mock", configureEmail = f
         <fieldset className="cleaner-contact" aria-label="Contact details"><div className="cleaner-contact-grid">
           <label>Cleaner name<input name="name" required maxLength={80} placeholder="Full name" disabled={busy} /></label>
           <label>Phone number<input name="phone" type="tel" required maxLength={64} placeholder="(704) 555-0123" autoComplete="tel" aria-label="Phone number" aria-describedby="cleaner-phone-hint" disabled={busy} /><small id="cleaner-phone-hint">Use a country code outside the US.</small></label>
-          <label>Email <span className="field-optional">Optional</span><input name="email" type="email" maxLength={254} placeholder="cleaner@example.com" autoComplete="email" disabled={busy} /></label>
+          <label>Email<input name="email" type="email" required maxLength={254} placeholder="cleaner@example.com" autoComplete="email" disabled={busy} /></label>
         </div></fieldset>
-        <ReadingLanguages selected={[]} disabled={busy} legend="Languages they can read" /><PreferredLanguage disabled={busy} />
+        <ReadingLanguages selected={[]} disabled={busy} legend="Languages they can read" /><PreferredLanguage disabled={busy} required />
         <details className="cleaner-options"><summary>Options <span>Daily limit & house exceptions</span></summary><div className="cleaner-capacity"><label>Maximum houses per day <span className="field-optional">Optional</span><input name="maxJobs" type="number" min="1" max="20" step="1" placeholder="Default: 3" aria-label="Maximum houses per day (optional)" aria-describedby="cleaner-capacity-hint" disabled={busy} /></label><p id="cleaner-capacity-hint">Default: 3 houses, or up to 5 in one name group, such as HB 14 and HB 20. A lower limit always wins.</p></div>
         <details className="cleaner-house-exceptions"><summary>House exceptions <span className="field-optional">Optional</span></summary>
           <p>Select only houses they cannot clean.</p>

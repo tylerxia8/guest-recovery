@@ -18,11 +18,15 @@ test("cleaner registration accepts familiar phone formatting without technical l
   await form.getByLabel("Cleaner name").fill("Example Cleaner");
   await form.getByLabel("Phone number").fill("(704) 555-0123");
   await expect(form.locator("fieldset[aria-label='Contact details']").getByRole("spinbutton")).toHaveCount(0);
+  await expect(form.getByLabel("Email", {exact: true})).toHaveAttribute("required", "");
+  await expect(form.getByLabel("Preferred email language")).toHaveAttribute("required", "");
+  await form.getByLabel("Email", {exact: true}).fill("cleaner@example.test");
+  await form.getByLabel("Preferred email language").selectOption("es");
   await form.getByRole("button", {name: "Add cleaner", exact: true}).click();
   await expect(page.getByRole("status")).toContainText("Cleaner added");
   // PRD line 112: "managers no longer select every eligible house during normal cleaner creation"
   // eligibility_property_ids is no longer part of the cleaner creation payload
-  expect(saved).toMatchObject({display_name: "Example Cleaner", phone: "(704) 555-0123"});
+  expect(saved).toMatchObject({display_name: "Example Cleaner", phone: "(704) 555-0123", email: "cleaner@example.test", preferred_language: "es"});
 });
 
 test("manager saves recurring hours without entering each future date", async ({page, baseURL}) => {
