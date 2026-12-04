@@ -39,6 +39,7 @@ def test_openapi_lists_foundation_and_ingestion_routes(client: TestClient) -> No
         "/v1/cleaner-onboarding",
         "/v1/cleaner-portal",
         "/v1/cleaners",
+        "/v1/cleaners/availability/confirm-week",
         "/v1/cleaners/{cleaner_id}/availability",
         "/v1/cleaners/{cleaner_id}/consent",
         "/v1/cleaners/{cleaner_id}/eligibility",
