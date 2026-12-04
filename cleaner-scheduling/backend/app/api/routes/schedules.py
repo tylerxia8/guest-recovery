@@ -5,7 +5,7 @@ import hmac
 import re
 import uuid
 from collections.abc import Callable
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 
 import redis
 from app.api.deps import (
@@ -31,6 +31,7 @@ from app.models import (
     CleanerAccessLink,
     CleanerAvailability,
     CleanerEligibility,
+    CleanerWeeklyHours,
     Property,
     ScheduleDay,
     ScheduleRun,
@@ -52,6 +53,7 @@ from app.services.schedules import (
     run_preview_solver,
     store_preview_run,
 )
+from app.services.weekly_availability import MANAGER_AVAILABILITY, NY, eastern_instant
 from app.services.workspace_lock import SCHEDULE_PUBLICATION_LOCK, acquire_workspace_lock, get_workspace_id
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
@@ -541,6 +543,98 @@ def post_availability(
         route,
         payload.model_dump(mode="json"),
         lambda: _save_availability(session, clock, settings, cleaner_id, payload, principal.subject),
+        200,
+    )
+
+
+@router.post("/cleaners/availability/confirm-week")
+def confirm_cleaner_week(
+    request: Request,
+    principal: Principal = Depends(require_manager),
+    session: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+    clock: Clock = Depends(get_clock),
+    idempotency_key: str = Depends(require_manager_idempotency_key),
+) -> JSONResponse:
+    def apply() -> dict[str, object]:
+        if not settings.hosted_workspace:
+            raise AppError("workspace_required", "Open your company workspace to confirm availability.", 403)
+        workspace_id = get_workspace_id(session)
+        now = clock.now()
+        first_day = now.astimezone(NY).date() + timedelta(days=1)
+        days = [first_day + timedelta(days=offset) for offset in range(7)]
+        cleaners = list(
+            session.scalars(
+                select(Cleaner)
+                .join(CleanerWeeklyHours, CleanerWeeklyHours.cleaner_id == Cleaner.id)
+                .where(Cleaner.active.is_(True), CleanerWeeklyHours.starting_address_ciphertext.is_not(None))
+            )
+        )
+        occupied = {
+            (cleaner_id, service_date)
+            for cleaner_id, service_date in session.execute(
+                select(CleanerAvailability.cleaner_id, CleanerAvailability.service_date).where(
+                    CleanerAvailability.service_date.in_(days)
+                )
+            )
+        }
+        saved = 0
+        for day in days:
+            intervals = [
+                {
+                    "start_at": dump_utc(eastern_instant(day, time(10))),
+                    "end_at": dump_utc(eastern_instant(day, time(16))),
+                }
+            ]
+            changed = False
+            for cleaner in cleaners:
+                if (cleaner.id, day) in occupied:
+                    continue
+                session.add(
+                    CleanerAvailability(
+                        id=uuid.uuid4(),
+                        created_at=now,
+                        updated_at=now,
+                        version=1,
+                        cleaner_id=cleaner.id,
+                        service_date=day,
+                        status="available",
+                        work_intervals=intervals,
+                        unavailable_intervals=[],
+                        origin_label=f"synthetic:start-{cleaner.id.hex}",
+                        origin_source=MANAGER_AVAILABILITY,
+                        assumed=False,
+                    )
+                )
+                changed = True
+                saved += 1
+            if changed:
+                _bump(session, day, now)
+        write_audit(
+            session,
+            clock=clock,
+            actor_type="operator",
+            actor_subject=principal.subject,
+            action="cleaner.availability_week_confirmed",
+            entity_type="workspace",
+            entity_id=workspace_id,
+            correlation_id=workspace_id,
+            reason="Manager confirmed 10 a.m. to 4 p.m. availability",
+            redacted_changes={"start_date": first_day.isoformat(), "saved": saved},
+            request_id=None,
+        )
+        return {"start_date": first_day.isoformat(), "end_date": days[-1].isoformat(), "saved": saved}
+
+    return _idempotent(
+        request,
+        principal,
+        session,
+        settings,
+        clock,
+        idempotency_key,
+        "/v1/cleaners/availability/confirm-week",
+        {},
+        apply,
         200,
     )
 

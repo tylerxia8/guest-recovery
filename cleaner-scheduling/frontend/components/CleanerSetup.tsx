@@ -104,6 +104,19 @@ export function CleanerSetup({ canWrite, sourceMode = "mock", configureEmail = f
         <button disabled={busy}>Record synthetic consent</button>
       </form></section> : null}
     {workday && workday.work_intervals.length > 1 ? <p role="alert">This day has multiple shifts. The simple editor cannot change it safely.</p> : null}
+    {canWrite && liveReadOnly ? <section aria-label="Temporary availability">
+      <h2>Temporary availability</h2>
+      <p>Set 10 a.m.–4 p.m. Eastern for seven days starting tomorrow for active cleaners with a saved starting address. Existing daily responses stay in place.</p>
+      <button type="button" disabled={busy} onClick={() => {
+        if (!window.confirm("Set temporary availability for the next seven days?")) return;
+        void act(async () => {
+          const result = await api<{saved: number; start_date: string; end_date: string}>("/cleaners/availability/confirm-week", {
+            method: "POST", headers: {"Idempotency-Key": crypto.randomUUID()},
+          });
+          setNotice(`Saved ${result.saved} cleaner-days from ${result.start_date} through ${result.end_date}.`);
+        });
+      }}>Set 10 a.m.–4 p.m. for the next week</button>
+    </section> : null}
     {configureEmail && liveReadOnly ? <GmailSetup /> : null}
     <section className="cleaner-roster"><div className="cleaner-roster-heading"><h2>Your cleaners</h2><span>{items.length} on your team</span></div>{!items.length ? <EmptyState variant="cleaners" title="No cleaners" /> : null}<ul className="cleaner-roster-list">{items.map(item => <li key={item.id}>
       <div className="cleaner-roster-person"><span className="cleaner-initials" aria-hidden="true">{item.display_name.split(" ").slice(0, 2).map(name => name[0]).join("")}</span><div><strong>{item.display_name}</strong><small className="cleaner-roster-languages">Reads: {readingLanguages.filter(([code]) => item.reading_languages.includes(code)).map(([, name]) => name).join(", ") || "Not set"}</small></div></div>

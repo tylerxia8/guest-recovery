@@ -21,6 +21,7 @@ from app.domain.errors import AppError
 from app.models import (
     Assignment,
     Cleaner,
+    CleanerAvailability,
     CleanerScheduleVersion,
     CleaningOffer,
     CleaningTask,
@@ -44,7 +45,7 @@ from app.services.schedules import (
     run_preview_solver,
     store_preview_run,
 )
-from app.services.weekly_availability import cleaner_ready_for_scheduling
+from app.services.weekly_availability import MANAGER_AVAILABILITY, cleaner_ready_for_scheduling
 from app.services.workspace_lock import SCHEDULE_PUBLICATION_LOCK, acquire_workspace_lock, get_workspace_id
 from app.workspaces import LEGACY_WORKSPACE_ID
 
@@ -1189,6 +1190,19 @@ def run_email_automation(factory: sessionmaker[Session], settings: Settings, clo
                 new_day = task.release_at.astimezone(NY).date()
                 if new_day >= now.date():
                     days.add(new_day)
+        tomorrow = now.date() + timedelta(days=1)
+        if tomorrow in days and now.strftime("%H:%M") < settings.dispatch_local_time:
+            # Give cleaners booked on temporary manager hours the morning response window.
+            pending_manager_hours = session.scalar(
+                select(CleanerAvailability.id)
+                .where(
+                    CleanerAvailability.service_date == tomorrow,
+                    CleanerAvailability.origin_source == MANAGER_AVAILABILITY,
+                )
+                .limit(1)
+            )
+            if pending_manager_hours is not None:
+                days.discard(tomorrow)
         for day in sorted(days) if routes_ready else []:
             previous_day = session.scalar(select(ScheduleDay).where(ScheduleDay.service_date == day))
             was_published = previous_day is not None and previous_day.active_run_id is not None
