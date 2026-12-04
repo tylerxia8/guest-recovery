@@ -192,6 +192,55 @@ class TestOnboardingEmail:
 class TestAvailabilityEmailQueue:
     """Tests for availability_email _queue function with real calls."""
 
+    def test_manager_week_is_schedulable_and_requests_confirmation(
+        self, settings: Settings, clock: FrozenClock, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from app.api.routes.schedules import confirm_cleaner_week
+        from app.domain.principal import Principal
+        from app.models import CleanerAvailability
+        from app.services.weekly_availability import effective_availability
+        from starlette.requests import Request
+
+        workspace_id = _create_workspace_with_connection(settings, clock)
+        morning = FrozenClock(clock.now().astimezone(NY).replace(hour=9, minute=30))
+        first = morning.now().astimezone(NY).date() + timedelta(days=1)
+        cleaner_id = _create_cleaner(
+            _migrator_session(),
+            settings,
+            clock,
+            workspace_id,
+            active=True,
+            with_email=True,
+            weekday=(first.weekday() + 1) % 7,
+        )
+        monkeypatch.setattr(Settings, "hosted_workspace", property(lambda self: True))
+        factory = session_factory(settings, workspace_id)
+        with factory() as scoped:
+            for key in ("test-manager-week-first", "test-manager-week-repeat"):
+                result = confirm_cleaner_week(
+                    Request({"type": "http", "headers": []}),
+                    Principal("manager", ("manager",)),
+                    scoped,
+                    settings,
+                    morning,
+                    key,
+                )
+                assert result.status_code == 200
+            rows = list(scoped.scalars(select(CleanerAvailability)))
+            assert len(rows) == 7
+            assert all(row.origin_source == "manager_week" for row in rows)
+            assert [row.cleaner_id for row in effective_availability(scoped, first)] == [cleaner_id]
+            _queue(scoped, settings, morning, first)
+            assert (
+                scoped.scalar(
+                    select(OutboxEvent).where(
+                        OutboxEvent.topic == "cleaner.availability_request",
+                        OutboxEvent.aggregate_id == cleaner_id,
+                    )
+                )
+                is not None
+            )
+
     def test_active_cleaner_gets_availability_queued(
         self, session: Session, settings: Settings, clock: FrozenClock
     ) -> None:

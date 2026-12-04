@@ -14,6 +14,8 @@ from app.domain.errors import AppError
 from app.models import CleanerAvailability, CleanerWeeklyHours
 from app.workspaces import LEGACY_WORKSPACE_ID
 
+MANAGER_AVAILABILITY = "manager_week"
+
 NY = ZoneInfo("America/New_York")
 
 
@@ -59,7 +61,7 @@ def weekly_capacity(weekly: CleanerWeeklyHours, day: date) -> CleanerAvailabilit
 def effective_availability(session: Session, day: date) -> list[CleanerAvailability]:
     dated = list(session.scalars(select(CleanerAvailability).where(CleanerAvailability.service_date == day)))
     if session.info.get("workspace_id", LEGACY_WORKSPACE_ID) != LEGACY_WORKSPACE_ID:
-        return [row for row in dated if row.origin_source == "cleaner_opt_in"]
+        return [row for row in dated if row.origin_source in {"cleaner_opt_in", MANAGER_AVAILABILITY}]
     explicit = {row.cleaner_id for row in dated}
     for weekly in session.scalars(select(CleanerWeeklyHours).order_by(CleanerWeeklyHours.cleaner_id)):
         if weekly.cleaner_id in explicit:

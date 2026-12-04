@@ -22,6 +22,7 @@ from app.services.cleaner_language import email_language, local_date
 from app.services.email_addresses import normalize_email
 from app.services.field_cipher import protect_text, reveal_text
 from app.services.outbox_email import deliver_outbox_email, read_outbox_email, recover_stuck_outbox_emails
+from app.services.weekly_availability import MANAGER_AVAILABILITY
 from app.services.workspace_lock import (
     SCHEDULE_PUBLICATION_LOCK,
     acquire_workspace_lock,
@@ -61,6 +62,21 @@ _COPY = {
     ),
 }
 
+_MANAGER_BODY = {
+    "en": (
+        "Hi {name},\n\nCan you clean tomorrow, {day}? Your manager set your hours to 10 a.m.–4 p.m. Eastern. "
+        "Please confirm or let us know you cannot work before {cutoff} Eastern:\n{url}\n"
+    ),
+    "es": (
+        "Hola {name},\n\n¿Puedes limpiar mañana, {day}? Tu gerente fijó tu horario de 10:00 a 16:00, hora del Este. "
+        "Confirma o avisa que no puedes trabajar antes de las {cutoff}, hora del Este:\n{url}\n"
+    ),
+    "pt": (
+        "Olá {name},\n\nVocê pode trabalhar amanhã, {day}? Seu gerente definiu seu horário das 10h às 16h, "
+        "horário do leste dos EUA. Confirme ou avise que não pode trabalhar antes das {cutoff}:\n{url}\n"
+    ),
+}
+
 
 def _snapshot(session: Session, settings: Settings, clock: Clock, cleaner_id: UUID, day: date) -> dict[str, str]:
     """Generate availability email snapshot."""
@@ -94,7 +110,10 @@ def _snapshot(session: Session, settings: Settings, clock: Clock, cleaner_id: UU
         or not cleaner.email_ciphertext
         or weekly is None
         or not weekly.starting_address_ciphertext
-        or not any(int(rule["weekday"]) == day.weekday() for rule in weekly.days)
+        or (
+            (response is None or response.origin_source != MANAGER_AVAILABILITY)
+            and not any(int(rule["weekday"]) == day.weekday() for rule in weekly.days)
+        )
         or (response is not None and (response.origin_source == "cleaner_opt_in" or response.status != "available"))
     ):
         raise AppError("availability_request_unneeded", "This cleaner does not need an availability request.", 409)
@@ -110,14 +129,16 @@ def _snapshot(session: Session, settings: Settings, clock: Clock, cleaner_id: UU
         "url": url,
         "cutoff": settings.dispatch_local_time,
     }
+    if response is not None and response.origin_source == MANAGER_AVAILABILITY:
+        body = _MANAGER_BODY[language]
     return {"recipient": recipient, "subject": subject.format(**values), "body": body.format(**values)}
 
 
 def _queue(session: Session, settings: Settings, clock: Clock, day: date) -> None:
     acquire_workspace_lock(session, get_workspace_id(session), SCHEDULE_PUBLICATION_LOCK)
     identities = list(
-        session.execute(
-            select(Cleaner.id, CleanerWeeklyHours.days)
+        session.scalars(
+            select(Cleaner.id)
             .join(CleanerWeeklyHours, CleanerWeeklyHours.cleaner_id == Cleaner.id)
             .where(
                 Cleaner.active.is_(True),
@@ -126,6 +147,13 @@ def _queue(session: Session, settings: Settings, clock: Clock, day: date) -> Non
                 or_(
                     CleanerWeeklyHours.days.contains([{"weekday": day.weekday()}]),
                     CleanerWeeklyHours.days.contains([{"weekday": str(day.weekday())}]),
+                    select(CleanerAvailability.id)
+                    .where(
+                        CleanerAvailability.cleaner_id == Cleaner.id,
+                        CleanerAvailability.service_date == day,
+                        CleanerAvailability.origin_source == MANAGER_AVAILABILITY,
+                    )
+                    .exists(),
                 ),
                 ~select(OutboxEvent.id)
                 .where(
@@ -146,9 +174,7 @@ def _queue(session: Session, settings: Settings, clock: Clock, day: date) -> Non
             .limit(100)
         )
     )
-    for cleaner_id, days in identities:
-        if not any(int(rule["weekday"]) == day.weekday() for rule in days):
-            continue
+    for cleaner_id in identities:
         key = f"cleaner-availability:{cleaner_id}:{day.isoformat()}"
         if session.scalar(select(OutboxEvent.id).where(OutboxEvent.intent_key == key)) is not None:
             continue
